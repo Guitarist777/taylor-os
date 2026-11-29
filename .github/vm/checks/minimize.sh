@@ -24,8 +24,9 @@ vm minimize-start \
 s=$(screen minimize-start); [ -n "$s" ] && { W=${s% *}; HH=${s#* }; }
 read X Y < <(btn minimize-start)
 $V click "$X" "$Y" "$W" "$HH"; sleep 2
+# (the second terminal may open over the first, so the click can land on either one's minimise button)
 vm minimize-one \
-  "$(ok 'the minimise button hides the window' "$WSOF | grep -q '^WS special:taylor-minimized '")" \
+  "$(ok 'the minimise button hides the window' "$WSOF | grep -qE '^WS (special:taylor-minimized 1|1 special:taylor-minimized)\$'")" \
   "$(ok '...and its chip shows at the bottom middle' "$CHIPS | python3 -c 'import sys; v=sys.stdin.read().split(); x,y,w,h=map(int,v[1:5]); sys.exit(0 if abs(x + w/2 - $W/2) <= 2 and y + h >= $HH - 20 else 1)'")" \
   "$WSOF" "$CHIPS" "$(BTNOF mintest2)"
 shot minimize-1-one-chip
