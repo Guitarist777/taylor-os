@@ -2,7 +2,7 @@
 # with the dock and clock stepping away and coming back at the edges, a drag to the left edge with the dotted outline,
 # a snapped window dragged away floats again, workspaces slide with the dots following, less motion, the scheme colour.
 . .github/vm/checks/lib.sh
-expect windows 42
+expect windows 43
 QSLOG='timeout 8 quickshell log --pid $(pgrep -u tester -x quickshell | head -1) 2>&1'
 # the helper that reads Hyprland's real state, sent into the virtual PC in one line
 HELPER=$(gzip -9c .github/vm/checks/windows_helper.py | base64 -w0)
@@ -121,6 +121,20 @@ shot windows-8-dragged-away
 vm windows-away \
   "$(ok 'a snapped window dragged away floats again' "python3 /tmp/w.py floating && hyprctl repl 'taylor.tail()' | tail -3 | grep -q unsnap")" \
   "hyprctl repl 'taylor.tail()'"
+
+# her ask 2026-11-29: drag a window by its title bar to the top of the screen and let go: it fills the whole screen
+vm windows-before-top "python3 /tmp/w.py active F || true"
+r=$(tr -d '\r' < out/windows-before-top.txt | grep -oE 'info: active \([0-9-]+, [0-9-]+, [0-9]+, [0-9]+\)' | grep -oE '[0-9-]+' | tr '\n' ' ')
+read tx ty tw th <<< "$r"
+bx=$(( ${tx:-400} + ${tw:-400} / 2 - 60 )); by=$(( ${ty:-300} - 15 ))      # on its title bar, left of the middle (clear of the buttons)
+echo "dragging the title bar from $bx,$by to the top"
+$V drag $bx $by $((W/2)) 2 $W $HH; sleep 2
+shot windows-8b-dragged-to-top
+vm windows-top \
+  "$(ok 'a window dragged by its title bar to the top of the screen fills the whole screen' "python3 /tmp/w.py active F")" \
+  "python3 /tmp/w.py info" "hyprctl repl 'taylor.tail()' | tail -6"
+# and back to floating for what follows
+$V drag $((W/2)) $((HH/2)) $((W/2)) $((HH/2 + 60)) $W $HH meta_l; sleep 2
 
 # workspaces: Windows key + 2 and back; a picture mid-slide
 $V key meta_l-2; sleep 0.18
