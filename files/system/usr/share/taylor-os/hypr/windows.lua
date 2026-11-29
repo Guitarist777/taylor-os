@@ -343,56 +343,92 @@ local function leftDown() return T.bound_down == true end
 
 T.drag = nil   -- { addr, ax, ay, sw, sh, moving, zone }
 
--- A maximised window, pulled by its title bar (her ask 2026-11-29, the Windows way: "if i drag a window to the top of
--- the screen, it should fill the whole screen when i let go"). Hyprland does not move a maximised window, so a pull of
--- more than 10 px takes it out of maximise at its own size and this follower keeps it under the pointer (about 250
--- times a second, only while she holds it; no move animation meanwhile). Letting go is the usual drop: the top edge
--- fills the screen, an edge or corner snaps, anywhere else it floats there.
-local function stopFollow()
-    if T.ftimer then pcall(function() T.ftimer:set_enabled(false) end) end
-    local d = T.drag
-    if d and d.follow then
-        d.follow = false
-        local w = byAddr(d.addr)
-        if w then dsp(hl.dsp.window.set_prop({ window = w, prop = "no_anim", value = "0" })) end
+-- the zone under the pointer while a drag moves (the dotted outline), and the drop when it ends
+local function zoneUpdate(d, cur, w)
+    local m = hl.get_monitor_at_cursor() or (w and w.monitor)
+    if not m then return end
+    local z = zoneAt(cur.x, cur.y, m)
+    if z ~= d.zone then
+        d.zone = z
+        if z then
+            local r = T.rect(z, m)
+            emit("zone " .. z .. " " .. table.concat(r, " "))
+            log("zone " .. z .. " at tick " .. tostring(T.n))
+        else
+            emit("zone none 0 0 0 0")
+        end
     end
 end
-local function followTick()
-    local ok, err = pcall(function()
-        local d = T.drag
-        if not (d and d.follow) or not leftDown() then stopFollow(); return end
-        local w = byAddr(d.addr)
-        if not w then stopFollow(); return end
-        local cur = hl.get_cursor_pos() or { x = 0, y = 0 }
-        local fw = xy(w.size)
-        local x, y = math.floor(cur.x - fw * d.rx + 0.5), math.floor(cur.y + 15 + 0.5)   -- the title bar sits just above the window
-        if x ~= d.lx or y ~= d.ly then
-            dsp(hl.dsp.window.move({ window = w, x = x, y = y }))
-            d.lx, d.ly = x, y
-        end
-    end)
-    if not ok then log("follow failed: " .. tostring(err)); stopFollow() end
+local function drop(d, w)
+    log("let go at tick " .. tostring(T.n))
+    if d.zone then
+        emit("zone none 0 0 0 0")
+        local ww = byAddr(d.addr) or w
+        if ww then T.snap(d.zone, ww) end
+    else
+        local ww = byAddr(d.addr) or w
+        local s = ww and T.snaps[ww.address]
+        if s then s.zone = nil end
+        log("drag ends, floating")
+    end
 end
-local function startFollow(d, w)
-    d.follow = true
-    dsp(hl.dsp.window.set_prop({ window = w, prop = "no_anim", value = "1" }))
-    if not T.ftimer then T.ftimer = hl.timer(followTick, { timeout = 4, type = "repeat" }) end
-    pcall(function() T.ftimer:set_enabled(true) end)
+
+-- A drag by the window's own title bar (2026-11-29, the VM run 46318578029): the bar plugin takes the press, so the
+-- left-button binds never see it and leftDown() stays false the whole drag. Seen instead from the window itself: it
+-- moves while keeping its size and its offset from the pointer, with the pointer above its top (on the bar). It ends
+-- when a left-button release is counted (the release does reach the binds), or when the window stops following the
+-- pointer (a release that was not counted).
+local function barTick(w, cur)
+    local d = T.drag
+    if d and d.bar then
+        local ww = byAddr(d.addr)
+        if not ww then T.drag = nil; emit("zone none 0 0 0 0"); return true end
+        local ax, ay = xy(ww.at)
+        local ox, oy = cur.x - ax, cur.y - ay
+        if d.recal then d.ox, d.oy, d.recal = ox, oy, false end
+        local follows = math.abs(ox - d.ox) <= 3 and math.abs(oy - d.oy) <= 3
+        if (T.releases or 0) ~= d.rel or not follows then
+            T.drag = nil
+            log("title bar drag ends (" .. (((T.releases or 0) ~= d.rel) and "release" or "the window stopped following") .. ")")
+            drop(d, ww)
+            return true
+        end
+        zoneUpdate(d, cur, ww)
+        return true
+    end
+    if not (w and w.floating and (w.fullscreen or 0) == 0) then T.bar = nil; return false end
+    local ax, ay = xy(w.at); local sw, sh = xy(w.size)
+    local ox, oy = cur.x - ax, cur.y - ay
+    local p = T.bar
+    T.bar = { addr = w.address, ax = ax, ay = ay, sw = sw, sh = sh, ox = ox, oy = oy }
+    if p and p.addr == w.address and (p.ax ~= ax or p.ay ~= ay) and p.sw == sw and p.sh == sh
+        and math.abs(p.ox - ox) <= 3 and math.abs(p.oy - oy) <= 3 and oy < 0 and oy > -60 then
+        local nd = { addr = w.address, bar = true, moving = true, ox = ox, oy = oy, rel = T.releases or 0 }
+        T.drag = nd
+        log("drag starts " .. tostring(w.class) .. " by its title bar at tick " .. tostring(T.n))
+        if T.want then T.want[w.address] = nil end       -- pulled out of a maximise by Hyprland itself: not given back on focus
+        -- a snapped window pulled away gets its floating size back, under the pointer (as a Windows-key drag does)
+        local s = T.snaps[w.address]
+        if s and s.zone then
+            local fw = (s.fw and s.fw >= 120) and s.fw or math.floor(sw * 0.6)
+            local rx = sw > 0 and math.max(0.05, math.min(0.95, ox / sw)) or 0.5
+            T.unsnap(w, { math.floor(cur.x - fw * rx), math.floor(cur.y - oy) })
+            nd.recal = true
+        end
+        zoneUpdate(nd, cur, w)
+        return true
+    end
+    return false
 end
 
 local function dragTick(w, cur)
     local down = leftDown()
+    if not (T.drag and not T.drag.bar) and not down then
+        if barTick(w, cur) then return end
+    end
+    if down and T.drag and T.drag.bar then T.drag = nil end      -- a counted press: the binds see this one
     if down and not T.drag then
-        if w and (w.fullscreen or 0) == 1 then
-            -- maximised: only a press on its title bar (just above its top) can pull it out
-            local ax, ay = xy(w.at); local sw = xy(w.size)
-            if cur.x >= ax and cur.x <= ax + sw and cur.y >= ay - 40 and cur.y <= ay + 2 then
-                T.drag = { addr = w.address, maxed = true, cx = cur.x, cy = cur.y, ax = ax, sw = sw, moving = false }
-            else
-                T.drag = { addr = nil }
-            end
-            return
-        end
+        T.bar = nil
         if w and w.floating then
             local ax, ay = xy(w.at); local sw, sh = xy(w.size)
             T.drag = { addr = w.address, ax = ax, ay = ay, sw = sw, sh = sh, cx = cur.x, cy = cur.y, moving = false }
@@ -402,18 +438,6 @@ local function dragTick(w, cur)
         return
     end
     local d = T.drag
-    if down and d and d.maxed and not d.moving then
-        if math.abs(cur.x - d.cx) + math.abs(cur.y - d.cy) < 10 then return end
-        local mw = byAddr(d.addr)
-        if not mw then T.drag = { addr = nil }; return end
-        T.want[mw.address] = nil              -- she took it out herself: it is not given back its maximise on focus
-        d.rx = d.sw > 0 and math.max(0.05, math.min(0.95, (d.cx - d.ax) / d.sw)) or 0.5
-        T.unfull(mw)
-        d.moving = true
-        startFollow(d, mw)
-        log("maximised window pulled out by its title bar: " .. tostring(mw.class) .. " at tick " .. tostring(T.n))
-        return
-    end
     if down and d then
         if not w then return end
         if not d.moving and w.address ~= d.addr then
@@ -436,37 +460,12 @@ local function dragTick(w, cur)
                 T.unsnap(w, { math.floor(cur.x - fw * rx), math.floor(cur.y - 16) })
             end
         end
-        if d.moving then
-            local m = hl.get_monitor_at_cursor() or w.monitor
-            local z = zoneAt(cur.x, cur.y, m)
-            if z ~= d.zone then
-                d.zone = z
-                if z then
-                    local r = T.rect(z, m)
-                    emit("zone " .. z .. " " .. table.concat(r, " "))
-                    log("zone " .. z .. " at tick " .. tostring(T.n))
-                else
-                    emit("zone none 0 0 0 0")
-                end
-            end
-        end
+        if d.moving then zoneUpdate(d, cur, w) end
         return
     end
     if not down and d then
-        stopFollow()
         T.drag = nil
-        if d.moving then
-            log("let go at tick " .. tostring(T.n))
-            if d.zone then
-                emit("zone none 0 0 0 0")
-                local ww = byAddr(d.addr) or w
-                if ww then T.snap(d.zone, ww) end
-            else
-                local s = w and T.snaps[w.address]
-                if s then s.zone = nil end
-                log("drag ends, floating")
-            end
-        end
+        if d.moving then drop(d, w) end
     end
 end
 
@@ -591,7 +590,7 @@ function T.bind_buttons(on)
         T.btn_binds = {
             hl.bind("mouse:272", function() T.bound_down = true; T.presses = (T.presses or 0) + 1 end,
                 { non_consuming = true, ignore_mods = true, transparent = true }),
-            hl.bind("mouse:272", function() T.bound_down = false end,
+            hl.bind("mouse:272", function() T.bound_down = false; T.releases = (T.releases or 0) + 1 end,
                 { release = true, non_consuming = true, ignore_mods = true, transparent = true }),
         }
     end
