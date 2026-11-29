@@ -42,6 +42,8 @@ vm record-on \
   "$PILL" "pgrep -a wf-recorder; cat \$XDG_RUNTIME_DIR/taylor-record.log | tail -3" "$QSLOG"
 read PX PY PW PH < <(tr -d '\r' < out/record-on.txt | grep -oE 'PILL [0-9]+ [0-9]+ [0-9]+ [0-9]+' | tail -1 | cut -d' ' -f2-)
 $V click $((${PX:-0} + ${PW:-0} / 2)) $((${PY:-0} + ${PH:-0} / 2)) $W $HH; sleep 4
+# (the little picture comes up where the pill was, under the pointer, and stays while it is pointed at: move away, as she would)
+$V move 400 300 $W $HH; sleep 0.5
 shot record-2-stopped
 vm record-off \
   "$(ok 'a click on the pill stops it' "! pgrep -x wf-recorder && $PILL | grep -q none")" \
@@ -50,7 +52,7 @@ vm record-off \
 sleep 8
 vm record-kept \
   "$(ok 'left alone, the recording is saved to Videos/Screen Recordings' "[ \$($KEPT) = 1 ]")" \
-  "$(ok '...a real video of the part she dragged over, about 4 s long' "$DIMS | awk -F'[ ,]+' '{exit !(\$1>=620 && \$1<=660 && \$2>=340 && \$2<=380 && \$3>=2)}'")" \
+  "$(ok '...a real video of the part she dragged over, about 4 s long' "$DIMS | awk -F'[ ,]+' 'NF>=3 {ok=(\$1>=620 && \$1<=660 && \$2>=340 && \$2<=380 && \$3>=2)} END {exit !ok}'")" \
   "$(ok '...and its first-frame picture is cleared away' "! ls $C_DIR/*.png 2>/dev/null | grep -q .")" \
   "$DIMS; ls -l $V_DIR $C_DIR"
 
