@@ -34,6 +34,7 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Widgets
 import QtQuick
 import "dial_draw.js" as Dial
 
@@ -53,8 +54,41 @@ Scope {
     property bool down: false          // TAYLOR is not answering (the panel says she is waking up)
     readonly property bool pinged: pingLine.shown
     readonly property real o: openT
-    property real openT: open ? 1 : 0
-    Behavior on openT { NumberAnimation { duration: ty.theme && ty.theme.still ? 200 : 340; easing.type: Easing.OutCubic } }
+    // The fade and the reveal follow the clock (Date.now), not Qt's animations: on her desktop (QSG_RENDER_LOOP=threaded)
+    // those stalled part way, so the panel stayed a third open (her screenshots 2026-11-29; the test copy showed it 1.3 s
+    // after a click, and showed it fully open with the plain render loop).
+    property real openT: 0
+    property real flipAt: 0            // when open last changed
+    property real flipFrom: 0          // openT then
+    property bool fresh: false         // the first tick after a change: the clock starts there (mapping the window takes a moment)
+    function bez(u) {                  // her preview's cubic-bezier(.3,.7,.2,1) for the sweep and the reveal
+        if (u <= 0) return 0; if (u >= 1) return 1;
+        let t = u;
+        for (let i = 0; i < 6; i++) {
+            const x = 3 * 0.3 * t * (1 - t) * (1 - t) + 3 * 0.2 * t * t * (1 - t) + t * t * t - u;
+            const dx = 3 * 0.3 * (1 - t) * (1 - 3 * t) + 3 * 0.2 * t * (2 - 3 * t) + 3 * t * t;
+            if (Math.abs(dx) < 1e-6) break;
+            t = Math.max(0, Math.min(1, t - x / dx));
+        }
+        return 3 * 0.7 * t * (1 - t) * (1 - t) + 3 * t * t * (1 - t) + t * t * t;
+    }
+    function tick() {
+        const now = Date.now(), still = ty.theme && ty.theme.still;
+        if (fresh) { fresh = false; flipAt = now - 16; speckT0 = flipAt; }
+        const target = open ? 1 : 0;
+        if (openT !== target) {
+            const u = Math.min(1, (now - flipAt) / (still ? 200 : 340));
+            openT = u >= 1 ? target : flipFrom + (target - flipFrom) * (1 - Math.pow(1 - u, 3));
+        }
+        if (open && overlay.reveal < 1)
+            overlay.reveal = still ? 1 : bez((now - flipAt - 300) / 560);
+    }
+    Timer {
+        interval: 4
+        repeat: true
+        running: ty.openT !== (ty.open ? 1 : 0) || (ty.open && overlay.reveal < 1)
+        onTriggered: ty.tick()
+    }
 
     // ---- sizes, from her preview's numbers times the dock's own scale ----
     readonly property real sw: screen ? screen.width : 1920
@@ -262,25 +296,24 @@ Scope {
         return out;
     }
     onOpenChanged: {
+        flipAt = Date.now(); flipFrom = openT; fresh = true;
+        overlay.reveal = open && !(theme && theme.still) ? 0 : 1;
         if (theme && theme.still) return;
         specks = makeSpecks(open ? 38 : 26);
         specksBack = !open;
-        speckT0 = Date.now();
-        overlay.reveal = open ? 0 : 1;
-        if (open) revealRun.restart();
-    }
-    SequentialAnimation {
-        id: revealRun
-        PauseAnimation { duration: 300 }
-        NumberAnimation { target: overlay; property: "reveal"; from: 0; to: 1; duration: 560; easing.type: Easing.OutCubic }
+        speckT0 = flipAt;
     }
 
     // ---- her sky over the windows, at 85%: the windows look faded to about 15% ----
     Sky {
         screen: ty.screen
         theme: ty.theme
-        visible: ty.o > 0.001          // made once at start; opening only shows it (it used to be built again on every open)
+        // Always mapped, its contents hidden while she is closed: showing the window again redrew all of the sky
+        // (about 50 million pixels, twice) on every open and froze the desktop for 0.4 s just as the panel swept in
+        // (2026-11-29). Hidden contents keep their pictures and stop their drifting clouds, so a closed panel costs nothing.
+        visible: true
         color: "transparent"
+        contentItem.visible: ty.o > 0.001
         contentItem.opacity: 0.85 * ty.o
         mask: Region {}
         WlrLayershell.layer: WlrLayer.Top
@@ -363,15 +396,6 @@ Scope {
                     if (!any) ty.specks = [];
                     x.globalAlpha = 1;
                 }
-                // the sweep: a glowing line across the panel from the side nearest her
-                const rv = overlay.reveal;
-                if (ty.open && rv > 0 && rv < 1 && !ty.theme.still) {
-                    const lx = ty.onRight ? ty.px + ty.pw * rv : ty.px + ty.pw * (1 - rv);
-                    x.globalAlpha = 1 - 0.8 * rv; x.fillStyle = ty.theme.accent;
-                    x.shadowColor = ty.theme.accent; x.shadowBlur = 16 * ty.s;
-                    x.fillRect(lx - 1 * ty.s, ty.py, 2 * ty.s, ty.ph);
-                    x.shadowBlur = 0; x.globalAlpha = 1;
-                }
             }
         }
         // 60 pictures a second while something moves (opening, the specks, the sweep, thinking), else 20 (her dial's own pace)
@@ -379,13 +403,15 @@ Scope {
         Timer { interval: overlay.moving ? 16 : 50; repeat: true; running: overlay.visible; onTriggered: art.requestPaint() }
 
         // the panel, revealed from the side nearest her
-        Item {
+        // (rounded at the moving edge too, as her preview's clip-path "round 18px" is)
+        ClippingRectangle {
             id: clipBox
             x: ty.onRight ? ty.px : ty.px + ty.pw * (1 - (ty.theme.still ? 1 : overlay.reveal))
             y: ty.py
             width: ty.pw * (ty.theme.still ? 1 : overlay.reveal)
             height: ty.ph
-            clip: true
+            radius: Math.min(18 * ty.s, width / 2)
+            color: "transparent"
             opacity: ty.theme.still ? ty.o : 1
             visible: ty.open || ty.o > 0.01
             MouseArea { anchors.fill: parent }       // a click inside the panel does not close it
@@ -686,6 +712,24 @@ Scope {
                 }
                 Keys.onEscapePressed: ty.hide()
             }
+        }
+        // the sweep, over the panel's moving edge (her preview's #tedge: 2 px of her accent with a 16 px glow, fading to 20%)
+        Item {
+            readonly property real rv: overlay.reveal
+            visible: ty.open && rv > 0 && rv < 1 && !ty.theme.still
+            x: (ty.onRight ? ty.px + ty.pw * rv : ty.px + ty.pw * (1 - rv)) - width / 2
+            y: ty.py; width: 36 * ty.s; height: ty.ph
+            opacity: 1 - 0.8 * rv
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Qt.rgba(ty.theme.accent.r, ty.theme.accent.g, ty.theme.accent.b, 0.45) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
+            Rectangle { anchors.centerIn: parent; width: 2 * ty.s; height: parent.height; color: ty.theme.accent }
         }
         Item { anchors.fill: parent; focus: ty.open; Keys.onEscapePressed: ty.hide() }
     }
