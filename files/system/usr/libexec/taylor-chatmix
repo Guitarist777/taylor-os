@@ -157,7 +157,19 @@ def main():
         log("the TaylorOS mixer channels are missing; is PipeWire running?")
         return 1
     dev = hid.device()
-    dev.open_path(path)
+    # Before she signs in, the base station belongs to nobody at the screen yet, so it cannot be opened: wait quietly for
+    # her session instead of failing (2026-11-29: failing and restarting every 5 s, 8,397 times overnight, stole time
+    # from her login screen).
+    said = False
+    while True:
+        try:
+            dev.open_path(path)
+            break
+        except OSError:
+            if not said:
+                log("the base station is not open to this account yet (before sign-in); waiting for her session")
+                said = True
+            time.sleep(10)
     cm = ChatMix(dev)
 
     def stop(*_):
