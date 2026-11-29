@@ -1,0 +1,189 @@
+#!/usr/bin/python3 -I
+"""TAYLOR OS: the quote under TAYLOR's dial, the greeting by the clock and today's focus (her ask 2026-11-29, "momentum
+dash ... goated quotes"; her picks: real hand-picked quotes TAYLOR chooses from, under the dial, author on hover, keep /
+skip, a greeting, today's focus).
+
+The quotes are /usr/share/taylor-os/quotes.json: real quotes with their real author, nothing made up. Once a day the
+first one is picked for the day she is having, from TAYLOR's own view of it (her My day: the next thing on her calendar,
+an empty calendar, the weather) and the day of the week, plus her taste: a quote she kept counts its kinds up, one she
+skipped counts them down and never comes back. Nothing shown in the last 90 days comes back either.
+What she keeps, skips and writes as her focus stays on this PC (~/.local/state/taylor-os/today.json). Nothing here
+sends anything anywhere: TAYLOR is only asked for her My day, the same call her panel makes.
+
+  taylor-quote today              the day's quote, greeting name and focus, as one line of JSON
+  taylor-quote keep | unkeep      keep today's quote (the heart) or let go of it
+  taylor-quote skip               another one for today; this one never comes back
+  taylor-quote focus TEXT         today's focus ("" clears it)
+  taylor-quote done 1|0           today's focus done (the checkbox) or not
+"""
+import datetime
+import json
+import os
+import random
+import subprocess
+import sys
+
+QUOTES = os.environ.get("TAYLOR_QUOTES") or "/usr/share/taylor-os/quotes.json"     # (the checks point these at copies)
+STATE_DIR = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "taylor-os")
+STATE = os.path.join(STATE_DIR, "today.json")
+TALK = os.environ.get("TAYLOR_TALK_BIN") or "/usr/libexec/taylor-talk"
+
+
+def load_quotes():
+    try:
+        return {q["id"]: q for q in json.load(open(QUOTES))["quotes"]}
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+def load_state():
+    try:
+        s = json.load(open(STATE))
+        return s if isinstance(s, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(s):
+    os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
+    tmp = STATE + ".new"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(s, f)
+    os.replace(tmp, STATE)
+
+
+def today():
+    return datetime.date.today().isoformat()
+
+
+def first_name():
+    try:
+        import pwd
+        g = pwd.getpwuid(os.getuid()).pw_gecos.split(",")[0].strip()
+        return g.split()[0] if g else ""
+    except (KeyError, ImportError, IndexError):
+        return ""
+
+
+def my_day():
+    """TAYLOR's My day (the panel's own call): words only, used here to choose a quote's kind, never stored."""
+    try:
+        r = subprocess.run([TALK], input='{"op": "home"}\n', capture_output=True, text=True, timeout=25)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    for line in (r.stdout or "").splitlines():
+        try:
+            j = json.loads(line)
+        except ValueError:
+            continue
+        if j.get("type") == "home" and j.get("ok"):
+            cards = " ".join(c.get("label", "") + " " + c.get("value", "") for c in j.get("cards") or [])
+            return " ".join([j.get("head", ""), j.get("detail", ""), cards]).lower()
+    return ""
+
+
+def kinds_for_today(day_words, now):
+    """Which kinds of quote fit today: (kind, weight)."""
+    w = {}
+    def add(k, v): w[k] = w.get(k, 0) + v
+    wd = now.weekday()                      # Monday 0
+    if wd == 0: add("start", 2)
+    if wd == 4: add("finish", 2)
+    if wd >= 5: add("rest", 2); add("joy", 1.5)
+    if day_words:
+        if "calendar is empty" in day_words or "nothing on your calendar" in day_words:
+            add("creativity", 1.5); add("joy", 1)
+        if any(k in day_words for k in ("meeting", "interview", "call", "presentation", "review", "starts at")):
+            add("courage", 1.5); add("focus", 1.5); add("calm", 1)
+        if "urgent" in day_words and "nothing urgent" not in day_words:
+            add("calm", 2); add("persistence", 1)
+        if any(k in day_words for k in ("rain", "snow", "storm", "overcast", "drizzle")):
+            add("calm", 1); add("joy", 0.5)
+    return w
+
+
+def pick(quotes, st, avoid=()):
+    now = datetime.datetime.now()
+    hist = st.get("shown", {})
+    cutoff = (now.date() - datetime.timedelta(days=90)).isoformat()
+    skipped = set(st.get("skipped", []))
+    kept = set(st.get("kept", []))
+    taste = {}
+    for qid in kept:
+        for t in quotes.get(qid, {}).get("tags", []): taste[t] = taste.get(t, 0) + 0.6
+    for qid in skipped:
+        for t in quotes.get(qid, {}).get("tags", []): taste[t] = taste.get(t, 0) - 0.3
+    fits = st.get("fits")
+    if not isinstance(fits, dict):          # once a day; only the kinds are kept, never her day's words
+        fits = st["fits"] = kinds_for_today(my_day(), now)
+    pool = [q for qid, q in quotes.items()
+            if qid not in skipped and qid not in avoid and hist.get(str(qid), "") < cutoff]
+    if not pool:                            # everything has been seen lately: the oldest-shown come back first
+        pool = [q for qid, q in quotes.items() if qid not in skipped and qid not in avoid] or list(quotes.values())
+    weights = []
+    for q in pool:
+        v = 1.0 + sum(fits.get(t, 0) for t in q["tags"]) + sum(taste.get(t, 0) for t in q["tags"])
+        weights.append(max(0.15, v))
+    rng = random.Random(f"{now.date().isoformat()}-{len(avoid)}-{len(skipped)}")
+    return rng.choices(pool, weights=weights, k=1)[0]
+
+
+def out(st, quotes):
+    q = quotes.get(st.get("quote"))
+    print(json.dumps({
+        "date": st.get("date"),
+        "name": first_name(),
+        "quote": {"id": q["id"], "text": q["text"], "author": q["author"], "source": q.get("source", ""),
+                  "kept": q["id"] in st.get("kept", [])} if q else None,
+        "focus": st.get("focus", ""),
+        "done": bool(st.get("done")),
+    }))
+
+
+def fresh_day(st, quotes):
+    if st.get("date") == today() and st.get("quote") in quotes:
+        return st
+    st["date"] = today()
+    st["focus"] = ""; st["done"] = False; st["today_skips"] = []; st.pop("fits", None)
+    q = pick(quotes, st)
+    st["quote"] = q["id"]
+    st.setdefault("shown", {})[str(q["id"])] = today()
+    save_state(st)
+    return st
+
+
+def main(argv):
+    quotes = load_quotes()
+    if not quotes:
+        print(json.dumps({"date": today(), "name": first_name(), "quote": None, "focus": "", "done": False}))
+        return 0
+    st = fresh_day(load_state(), quotes)
+    cmd = argv[1] if len(argv) > 1 else "today"
+    if cmd == "keep" or cmd == "unkeep":
+        kept = [k for k in st.get("kept", []) if k != st["quote"]]
+        if cmd == "keep": kept.append(st["quote"])
+        st["kept"] = kept
+    elif cmd == "skip":
+        st.setdefault("skipped", []).append(st["quote"])
+        st["kept"] = [k for k in st.get("kept", []) if k != st["quote"]]
+        st.setdefault("today_skips", []).append(st["quote"])
+        q = pick(quotes, st, avoid=set(st["today_skips"]))
+        st["quote"] = q["id"]
+        st.setdefault("shown", {})[str(q["id"])] = today()
+    elif cmd == "focus":
+        st["focus"] = " ".join((argv[2] if len(argv) > 2 else "").split())[:120]
+        st["done"] = False
+    elif cmd == "done":
+        st["done"] = len(argv) > 2 and argv[2] == "1" and bool(st.get("focus"))
+    elif cmd != "today":
+        print(__doc__, file=sys.stderr)
+        return 2
+    if cmd != "today":
+        save_state(st)
+    out(st, quotes)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

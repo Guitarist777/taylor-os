@@ -271,7 +271,14 @@ ShellRoot {
         notes: root.notes; waiting: root.notesWaiting; kickAt: root.kickAt; whisper: root.whisper
         onClicked: root.dialClicked()
     }
-    ClockCard { screen: root.mainScreen; theme: root.c; arrive: root.arriveU }
+    // under the dial: the day's quote and her focus (Quote.qml, taylor-quote); her greeting rides on the clock card
+    Quote { id: quoteW; screen: root.mainScreen; theme: root.c; arrive2: root.arriveU2; visible: Prefs.showTaylor }
+    IpcHandler {
+        target: "quote"
+        function state(): string { return quoteW.state(); }
+        function places(): string { return quoteW.places(); }
+    }
+    ClockCard { screen: root.mainScreen; theme: root.c; arrive: root.arriveU; greetName: quoteW.greetName }
     // her mixer: the quick view on the desktop and the Mixer window (ipc target "mixer": open / toggle)
     Mixer { screen: root.mainScreen; theme: root.c; visible: root.mixerShown && Prefs.mixerWidget; arrive: root.arriveU; onOpenMixer: mixerWindow.open = true }
     MixerWindow { id: mixerWindow }

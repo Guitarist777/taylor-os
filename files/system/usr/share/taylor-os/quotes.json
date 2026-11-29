@@ -1,0 +1,1120 @@
+{
+ "about": "TAYLOR OS daily quotes: hand-picked, real quotes with their real author (no misattributed ones). Tags let TAYLOR pick one that fits the day.",
+ "quotes": [
+  {
+   "id": 1,
+   "text": "The impediment to action advances action. What stands in the way becomes the way.",
+   "author": "Marcus Aurelius",
+   "tags": [
+    "persistence",
+    "courage"
+   ],
+   "source": "Meditations"
+  },
+  {
+   "id": 2,
+   "text": "Waste no more time arguing about what a good man should be. Be one.",
+   "author": "Marcus Aurelius",
+   "tags": [
+    "start",
+    "focus"
+   ],
+   "source": "Meditations"
+  },
+  {
+   "id": 3,
+   "text": "We suffer more often in imagination than in reality.",
+   "author": "Seneca",
+   "tags": [
+    "calm",
+    "courage"
+   ],
+   "source": "Letters to Lucilius"
+  },
+  {
+   "id": 4,
+   "text": "It is not that we have a short time to live, but that we waste a lot of it.",
+   "author": "Seneca",
+   "tags": [
+    "time",
+    "focus"
+   ],
+   "source": "On the Shortness of Life"
+  },
+  {
+   "id": 5,
+   "text": "While we are postponing, life speeds by.",
+   "author": "Seneca",
+   "tags": [
+    "start",
+    "time"
+   ],
+   "source": "Letters to Lucilius"
+  },
+  {
+   "id": 6,
+   "text": "First say to yourself what you would be; and then do what you have to do.",
+   "author": "Epictetus",
+   "tags": [
+    "focus",
+    "start"
+   ],
+   "source": "Discourses"
+  },
+  {
+   "id": 7,
+   "text": "No man is free who is not master of himself.",
+   "author": "Epictetus",
+   "tags": [
+    "focus",
+    "calm"
+   ]
+  },
+  {
+   "id": 8,
+   "text": "How we spend our days is, of course, how we spend our lives.",
+   "author": "Annie Dillard",
+   "tags": [
+    "time",
+    "focus"
+   ],
+   "source": "The Writing Life"
+  },
+  {
+   "id": 9,
+   "text": "Tell me, what is it you plan to do with your one wild and precious life?",
+   "author": "Mary Oliver",
+   "tags": [
+    "joy",
+    "start"
+   ],
+   "source": "The Summer Day"
+  },
+  {
+   "id": 10,
+   "text": "Instructions for living a life: Pay attention. Be astonished. Tell about it.",
+   "author": "Mary Oliver",
+   "tags": [
+    "joy",
+    "creativity"
+   ],
+   "source": "Sometimes"
+  },
+  {
+   "id": 11,
+   "text": "Almost everything will work again if you unplug it for a few minutes, including you.",
+   "author": "Anne Lamott",
+   "tags": [
+    "rest",
+    "calm"
+   ],
+   "source": "TED, 2017"
+  },
+  {
+   "id": 12,
+   "text": "Perfectionism is the voice of the oppressor.",
+   "author": "Anne Lamott",
+   "tags": [
+    "creativity",
+    "finish"
+   ],
+   "source": "Bird by Bird"
+  },
+  {
+   "id": 13,
+   "text": "Vulnerability is the birthplace of innovation, creativity and change.",
+   "author": "Brené Brown",
+   "tags": [
+    "courage",
+    "creativity"
+   ],
+   "source": "TED, 2012"
+  },
+  {
+   "id": 14,
+   "text": "Do what you can, with what you have, where you are.",
+   "author": "Theodore Roosevelt",
+   "tags": [
+    "start",
+    "persistence"
+   ],
+   "source": "An Autobiography (quoting Squire Bill Widener)"
+  },
+  {
+   "id": 15,
+   "text": "You must do the thing you think you cannot do.",
+   "author": "Eleanor Roosevelt",
+   "tags": [
+    "courage"
+   ],
+   "source": "You Learn by Living"
+  },
+  {
+   "id": 16,
+   "text": "The only thing we have to fear is fear itself.",
+   "author": "Franklin D. Roosevelt",
+   "tags": [
+    "courage",
+    "calm"
+   ],
+   "source": "First inaugural address, 1933"
+  },
+  {
+   "id": 17,
+   "text": "The journey of a thousand miles begins with a single step.",
+   "author": "Lao Tzu",
+   "tags": [
+    "start",
+    "persistence"
+   ],
+   "source": "Tao Te Ching"
+  },
+  {
+   "id": 18,
+   "text": "We are what we repeatedly do. Excellence, then, is not an act, but a habit.",
+   "author": "Will Durant",
+   "tags": [
+    "persistence",
+    "work"
+   ],
+   "source": "The Story of Philosophy (on Aristotle)"
+  },
+  {
+   "id": 19,
+   "text": "Life is like riding a bicycle. To keep your balance you must keep moving.",
+   "author": "Albert Einstein",
+   "tags": [
+    "persistence",
+    "calm"
+   ],
+   "source": "Letter to his son Eduard, 1930"
+  },
+  {
+   "id": 20,
+   "text": "Imagination is more important than knowledge.",
+   "author": "Albert Einstein",
+   "tags": [
+    "creativity"
+   ],
+   "source": "The Saturday Evening Post, 1929"
+  },
+  {
+   "id": 21,
+   "text": "I've failed over and over and over again in my life. And that is why I succeed.",
+   "author": "Michael Jordan",
+   "tags": [
+    "persistence",
+    "courage"
+   ],
+   "source": "Nike commercial, 1997"
+  },
+  {
+   "id": 22,
+   "text": "You miss 100% of the shots you don't take.",
+   "author": "Wayne Gretzky",
+   "tags": [
+    "courage",
+    "start"
+   ]
+  },
+  {
+   "id": 23,
+   "text": "If you want the rainbow, you gotta put up with the rain.",
+   "author": "Dolly Parton",
+   "tags": [
+    "persistence",
+    "calm"
+   ]
+  },
+  {
+   "id": 24,
+   "text": "Find out who you are and do it on purpose.",
+   "author": "Dolly Parton",
+   "tags": [
+    "focus",
+    "joy"
+   ]
+  },
+  {
+   "id": 25,
+   "text": "Don't get so busy making a living that you forget to make a life.",
+   "author": "Dolly Parton",
+   "tags": [
+    "rest",
+    "joy"
+   ]
+  },
+  {
+   "id": 26,
+   "text": "Finish each day and be done with it. You have done what you could.",
+   "author": "Ralph Waldo Emerson",
+   "tags": [
+    "finish",
+    "rest"
+   ],
+   "source": "Letter to his daughter"
+  },
+  {
+   "id": 27,
+   "text": "Nothing great was ever achieved without enthusiasm.",
+   "author": "Ralph Waldo Emerson",
+   "tags": [
+    "joy",
+    "work"
+   ],
+   "source": "Circles"
+  },
+  {
+   "id": 28,
+   "text": "If one advances confidently in the direction of his dreams, and endeavors to live the life which he has imagined, he will meet with a success unexpected in common hours.",
+   "author": "Henry David Thoreau",
+   "tags": [
+    "courage",
+    "start"
+   ],
+   "source": "Walden"
+  },
+  {
+   "id": 29,
+   "text": "Our life is frittered away by detail. Simplify, simplify.",
+   "author": "Henry David Thoreau",
+   "tags": [
+    "simplicity",
+    "focus"
+   ],
+   "source": "Walden"
+  },
+  {
+   "id": 30,
+   "text": "The best way out is always through.",
+   "author": "Robert Frost",
+   "tags": [
+    "persistence",
+    "courage"
+   ],
+   "source": "A Servant to Servants"
+  },
+  {
+   "id": 31,
+   "text": "Let everything happen to you: beauty and terror. Just keep going. No feeling is final.",
+   "author": "Rainer Maria Rilke",
+   "tags": [
+    "persistence",
+    "calm"
+   ],
+   "source": "Book of Hours"
+  },
+  {
+   "id": 32,
+   "text": "Be patient toward all that is unsolved in your heart and try to love the questions themselves.",
+   "author": "Rainer Maria Rilke",
+   "tags": [
+    "calm",
+    "growth"
+   ],
+   "source": "Letters to a Young Poet"
+  },
+  {
+   "id": 33,
+   "text": "The world breaks everyone and afterward many are strong at the broken places.",
+   "author": "Ernest Hemingway",
+   "tags": [
+    "persistence",
+    "growth"
+   ],
+   "source": "A Farewell to Arms"
+  },
+  {
+   "id": 34,
+   "text": "We are what we pretend to be, so we must be careful about what we pretend to be.",
+   "author": "Kurt Vonnegut",
+   "tags": [
+    "growth"
+   ],
+   "source": "Mother Night"
+  },
+  {
+   "id": 35,
+   "text": "All we have to decide is what to do with the time that is given us.",
+   "author": "J.R.R. Tolkien",
+   "tags": [
+    "time",
+    "focus"
+   ],
+   "source": "The Fellowship of the Ring"
+  },
+  {
+   "id": 36,
+   "text": "Not all those who wander are lost.",
+   "author": "J.R.R. Tolkien",
+   "tags": [
+    "rest",
+    "joy"
+   ],
+   "source": "The Fellowship of the Ring"
+  },
+  {
+   "id": 37,
+   "text": "You have brains in your head. You have feet in your shoes. You can steer yourself any direction you choose.",
+   "author": "Dr. Seuss",
+   "tags": [
+    "start",
+    "courage"
+   ],
+   "source": "Oh, the Places You'll Go!"
+  },
+  {
+   "id": 38,
+   "text": "Why, sometimes I've believed as many as six impossible things before breakfast.",
+   "author": "Lewis Carroll",
+   "tags": [
+    "creativity",
+    "joy",
+    "start"
+   ],
+   "source": "Through the Looking-Glass"
+  },
+  {
+   "id": 39,
+   "text": "Tomorrow is always fresh, with no mistakes in it yet.",
+   "author": "L.M. Montgomery",
+   "tags": [
+    "start",
+    "calm"
+   ],
+   "source": "Anne of Green Gables"
+  },
+  {
+   "id": 40,
+   "text": "I'm not afraid of storms, for I'm learning how to sail my ship.",
+   "author": "Louisa May Alcott",
+   "tags": [
+    "courage",
+    "growth"
+   ],
+   "source": "Little Women"
+  },
+  {
+   "id": 41,
+   "text": "There is no charm equal to tenderness of heart.",
+   "author": "Jane Austen",
+   "tags": [
+    "kindness"
+   ],
+   "source": "Emma"
+  },
+  {
+   "id": 42,
+   "text": "I am no bird; and no net ensnares me: I am a free human being with an independent will.",
+   "author": "Charlotte Brontë",
+   "tags": [
+    "courage"
+   ],
+   "source": "Jane Eyre"
+  },
+  {
+   "id": 43,
+   "text": "No need to hurry. No need to sparkle. No need to be anybody but oneself.",
+   "author": "Virginia Woolf",
+   "tags": [
+    "calm",
+    "rest"
+   ],
+   "source": "A Room of One's Own"
+  },
+  {
+   "id": 44,
+   "text": "The worst enemy to creativity is self-doubt.",
+   "author": "Sylvia Plath",
+   "tags": [
+    "creativity",
+    "courage"
+   ],
+   "source": "The Unabridged Journals"
+  },
+  {
+   "id": 45,
+   "text": "There are years that ask questions and years that answer.",
+   "author": "Zora Neale Hurston",
+   "tags": [
+    "growth",
+    "calm"
+   ],
+   "source": "Their Eyes Were Watching God"
+  },
+  {
+   "id": 46,
+   "text": "Not everything that is faced can be changed, but nothing can be changed until it is faced.",
+   "author": "James Baldwin",
+   "tags": [
+    "courage"
+   ],
+   "source": "The New York Times, 1962"
+  },
+  {
+   "id": 47,
+   "text": "Caring for myself is not self-indulgence, it is self-preservation.",
+   "author": "Audre Lorde",
+   "tags": [
+    "rest",
+    "kindness"
+   ],
+   "source": "A Burst of Light"
+  },
+  {
+   "id": 48,
+   "text": "If you can't fly then run, if you can't run then walk, if you can't walk then crawl, but whatever you do you have to keep moving forward.",
+   "author": "Martin Luther King Jr.",
+   "tags": [
+    "persistence"
+   ],
+   "source": "What Is Your Life's Blueprint?, 1967"
+  },
+  {
+   "id": 49,
+   "text": "Fight for the things that you care about, but do it in a way that will lead others to join you.",
+   "author": "Ruth Bader Ginsburg",
+   "tags": [
+    "work",
+    "kindness"
+   ],
+   "source": "Radcliffe, 2015"
+  },
+  {
+   "id": 50,
+   "text": "When they go low, we go high.",
+   "author": "Michelle Obama",
+   "tags": [
+    "calm",
+    "kindness"
+   ],
+   "source": "Democratic National Convention, 2016"
+  },
+  {
+   "id": 51,
+   "text": "For there is always light, if only we're brave enough to see it. If only we're brave enough to be it.",
+   "author": "Amanda Gorman",
+   "tags": [
+    "courage",
+    "joy"
+   ],
+   "source": "The Hill We Climb"
+  },
+  {
+   "id": 52,
+   "text": "There's no person in the whole world like you, and I like you just the way you are.",
+   "author": "Fred Rogers",
+   "tags": [
+    "kindness",
+    "joy"
+   ],
+   "source": "Mister Rogers' Neighborhood"
+  },
+  {
+   "id": 53,
+   "text": "We don't make mistakes, just happy little accidents.",
+   "author": "Bob Ross",
+   "tags": [
+    "creativity",
+    "calm"
+   ],
+   "source": "The Joy of Painting"
+  },
+  {
+   "id": 54,
+   "text": "For small creatures such as we the vastness is bearable only through love.",
+   "author": "Carl Sagan",
+   "tags": [
+    "kindness"
+   ],
+   "source": "Contact"
+  },
+  {
+   "id": 55,
+   "text": "The first principle is that you must not fool yourself, and you are the easiest person to fool.",
+   "author": "Richard Feynman",
+   "tags": [
+    "growth",
+    "work"
+   ],
+   "source": "Cargo Cult Science, 1974"
+  },
+  {
+   "id": 56,
+   "text": "Nothing in life is to be feared, it is only to be understood.",
+   "author": "Marie Curie",
+   "tags": [
+    "courage",
+    "calm"
+   ]
+  },
+  {
+   "id": 57,
+   "text": "The most dangerous phrase in the language is, “We've always done it this way.”",
+   "author": "Grace Hopper",
+   "tags": [
+    "creativity",
+    "courage"
+   ]
+  },
+  {
+   "id": 58,
+   "text": "Feet, what do I need you for when I have wings to fly?",
+   "author": "Frida Kahlo",
+   "tags": [
+    "courage",
+    "creativity"
+   ],
+   "source": "Her diary, 1953"
+  },
+  {
+   "id": 59,
+   "text": "Inspiration is for amateurs. The rest of us just show up and get to work.",
+   "author": "Chuck Close",
+   "tags": [
+    "work",
+    "start"
+   ]
+  },
+  {
+   "id": 60,
+   "text": "Perfection is achieved, not when there is nothing more to add, but when there is nothing left to take away.",
+   "author": "Antoine de Saint-Exupéry",
+   "tags": [
+    "simplicity",
+    "finish"
+   ],
+   "source": "Wind, Sand and Stars"
+  },
+  {
+   "id": 61,
+   "text": "What is essential is invisible to the eye.",
+   "author": "Antoine de Saint-Exupéry",
+   "tags": [
+    "kindness",
+    "calm"
+   ],
+   "source": "The Little Prince"
+  },
+  {
+   "id": 62,
+   "text": "In the midst of winter, I found there was, within me, an invincible summer.",
+   "author": "Albert Camus",
+   "tags": [
+    "persistence",
+    "calm"
+   ],
+   "source": "Return to Tipasa"
+  },
+  {
+   "id": 63,
+   "text": "When we are no longer able to change a situation, we are challenged to change ourselves.",
+   "author": "Viktor Frankl",
+   "tags": [
+    "growth",
+    "calm"
+   ],
+   "source": "Man's Search for Meaning"
+  },
+  {
+   "id": 64,
+   "text": "Empty your mind, be formless, shapeless, like water.",
+   "author": "Bruce Lee",
+   "tags": [
+    "calm"
+   ],
+   "source": "Longstreet, 1971"
+  },
+  {
+   "id": 65,
+   "text": "It ain't over till it's over.",
+   "author": "Yogi Berra",
+   "tags": [
+    "persistence",
+    "joy"
+   ]
+  },
+  {
+   "id": 66,
+   "text": "Life is either a daring adventure or nothing at all.",
+   "author": "Helen Keller",
+   "tags": [
+    "courage",
+    "joy"
+   ],
+   "source": "Let Us Have Faith"
+  },
+  {
+   "id": 67,
+   "text": "Well done is better than well said.",
+   "author": "Benjamin Franklin",
+   "tags": [
+    "work",
+    "finish"
+   ],
+   "source": "Poor Richard's Almanack"
+  },
+  {
+   "id": 68,
+   "text": "Lost time is never found again.",
+   "author": "Benjamin Franklin",
+   "tags": [
+    "time",
+    "focus"
+   ],
+   "source": "Poor Richard's Almanack"
+  },
+  {
+   "id": 69,
+   "text": "Our doubts are traitors, and make us lose the good we oft might win, by fearing to attempt.",
+   "author": "William Shakespeare",
+   "tags": [
+    "courage"
+   ],
+   "source": "Measure for Measure"
+  },
+  {
+   "id": 70,
+   "text": "Though she be but little, she is fierce.",
+   "author": "William Shakespeare",
+   "tags": [
+    "courage",
+    "joy"
+   ],
+   "source": "A Midsummer Night's Dream"
+  },
+  {
+   "id": 71,
+   "text": "We know what we are, but know not what we may be.",
+   "author": "William Shakespeare",
+   "tags": [
+    "growth"
+   ],
+   "source": "Hamlet"
+  },
+  {
+   "id": 72,
+   "text": "“Hope” is the thing with feathers that perches in the soul.",
+   "author": "Emily Dickinson",
+   "tags": [
+    "calm",
+    "joy"
+   ]
+  },
+  {
+   "id": 73,
+   "text": "I dwell in Possibility.",
+   "author": "Emily Dickinson",
+   "tags": [
+    "creativity",
+    "joy"
+   ]
+  },
+  {
+   "id": 74,
+   "text": "Hold fast to dreams, for if dreams die, life is a broken-winged bird that cannot fly.",
+   "author": "Langston Hughes",
+   "tags": [
+    "courage"
+   ],
+   "source": "Dreams"
+  },
+  {
+   "id": 75,
+   "text": "Do I contradict myself? Very well then I contradict myself, (I am large, I contain multitudes.)",
+   "author": "Walt Whitman",
+   "tags": [
+    "joy",
+    "growth"
+   ],
+   "source": "Song of Myself"
+  },
+  {
+   "id": 76,
+   "text": "If you can't love yourself, how in the hell you gonna love somebody else?",
+   "author": "RuPaul",
+   "tags": [
+    "kindness",
+    "joy"
+   ],
+   "source": "RuPaul's Drag Race"
+  },
+  {
+   "id": 77,
+   "text": "Above all, be the heroine of your life, not the victim.",
+   "author": "Nora Ephron",
+   "tags": [
+    "courage",
+    "start"
+   ],
+   "source": "Wellesley commencement, 1996"
+  },
+  {
+   "id": 78,
+   "text": "Dreams do not come true just because you dream them. It's hard work that makes things happen.",
+   "author": "Shonda Rhimes",
+   "tags": [
+    "work",
+    "persistence"
+   ],
+   "source": "Dartmouth commencement, 2014"
+  },
+  {
+   "id": 79,
+   "text": "Done is better than perfect.",
+   "author": "Sheryl Sandberg",
+   "tags": [
+    "finish",
+    "work"
+   ],
+   "source": "Lean In"
+  },
+  {
+   "id": 80,
+   "text": "What would you do if you weren't afraid?",
+   "author": "Sheryl Sandberg",
+   "tags": [
+    "courage",
+    "start"
+   ],
+   "source": "Lean In"
+  },
+  {
+   "id": 81,
+   "text": "Teach girls bravery, not perfection.",
+   "author": "Reshma Saujani",
+   "tags": [
+    "courage"
+   ],
+   "source": "TED, 2016"
+  },
+  {
+   "id": 82,
+   "text": "One child, one teacher, one book, one pen can change the world.",
+   "author": "Malala Yousafzai",
+   "tags": [
+    "work",
+    "courage"
+   ],
+   "source": "United Nations, 2013"
+  },
+  {
+   "id": 83,
+   "text": "What you do makes a difference, and you have to decide what kind of difference you want to make.",
+   "author": "Jane Goodall",
+   "tags": [
+    "work",
+    "kindness"
+   ]
+  },
+  {
+   "id": 84,
+   "text": "It is good to have an end to journey toward; but it is the journey that matters, in the end.",
+   "author": "Ursula K. Le Guin",
+   "tags": [
+    "persistence",
+    "calm"
+   ],
+   "source": "The Left Hand of Darkness"
+  },
+  {
+   "id": 85,
+   "text": "First forget inspiration. Habit is more dependable.",
+   "author": "Octavia E. Butler",
+   "tags": [
+    "work",
+    "persistence"
+   ],
+   "source": "Bloodchild and Other Stories"
+  },
+  {
+   "id": 86,
+   "text": "Make good art.",
+   "author": "Neil Gaiman",
+   "tags": [
+    "creativity"
+   ],
+   "source": "University of the Arts commencement, 2012"
+  },
+  {
+   "id": 87,
+   "text": "I love deadlines. I love the whooshing noise they make as they go by.",
+   "author": "Douglas Adams",
+   "tags": [
+    "joy",
+    "work"
+   ],
+   "source": "The Salmon of Doubt"
+  },
+  {
+   "id": 88,
+   "text": "There's never enough time to do all the nothing you want.",
+   "author": "Bill Watterson",
+   "tags": [
+    "rest",
+    "joy"
+   ],
+   "source": "Calvin and Hobbes"
+  },
+  {
+   "id": 89,
+   "text": "Life moves pretty fast. If you don't stop and look around once in a while, you could miss it.",
+   "author": "Ferris Bueller",
+   "tags": [
+    "rest",
+    "joy"
+   ],
+   "source": "Ferris Bueller's Day Off"
+  },
+  {
+   "id": 90,
+   "text": "Do. Or do not. There is no try.",
+   "author": "Yoda",
+   "tags": [
+    "focus",
+    "start"
+   ],
+   "source": "The Empire Strikes Back"
+  },
+  {
+   "id": 91,
+   "text": "It ain't about how hard you hit. It's about how hard you can get hit and keep moving forward.",
+   "author": "Rocky Balboa",
+   "tags": [
+    "persistence",
+    "courage"
+   ],
+   "source": "Rocky Balboa (2006)"
+  },
+  {
+   "id": 92,
+   "text": "Just keep swimming.",
+   "author": "Dory",
+   "tags": [
+    "persistence",
+    "joy"
+   ],
+   "source": "Finding Nemo"
+  },
+  {
+   "id": 93,
+   "text": "Be so good they can't ignore you.",
+   "author": "Steve Martin",
+   "tags": [
+    "work",
+    "focus"
+   ]
+  },
+  {
+   "id": 94,
+   "text": "Great people do things before they're ready.",
+   "author": "Amy Poehler",
+   "tags": [
+    "courage",
+    "start"
+   ],
+   "source": "Yes Please"
+  },
+  {
+   "id": 95,
+   "text": "Say yes, and you'll figure it out afterward.",
+   "author": "Tina Fey",
+   "tags": [
+    "courage",
+    "start"
+   ],
+   "source": "Bossypants"
+  },
+  {
+   "id": 96,
+   "text": "Make something people want.",
+   "author": "Paul Graham",
+   "tags": [
+    "work",
+    "creativity"
+   ]
+  },
+  {
+   "id": 97,
+   "text": "You do not rise to the level of your goals. You fall to the level of your systems.",
+   "author": "James Clear",
+   "tags": [
+    "work",
+    "focus"
+   ],
+   "source": "Atomic Habits"
+  },
+  {
+   "id": 98,
+   "text": "Every action you take is a vote for the type of person you wish to become.",
+   "author": "James Clear",
+   "tags": [
+    "growth",
+    "persistence"
+   ],
+   "source": "Atomic Habits"
+  },
+  {
+   "id": 99,
+   "text": "Pain is inevitable. Suffering is optional.",
+   "author": "Haruki Murakami",
+   "tags": [
+    "persistence",
+    "calm"
+   ],
+   "source": "What I Talk About When I Talk About Running"
+  },
+  {
+   "id": 100,
+   "text": "Courage doesn't always roar. Sometimes courage is the quiet voice at the end of the day saying, “I will try again tomorrow.”",
+   "author": "Mary Anne Radmacher",
+   "tags": [
+    "courage",
+    "finish",
+    "persistence"
+   ]
+  },
+  {
+   "id": 101,
+   "text": "We can do hard things.",
+   "author": "Glennon Doyle",
+   "tags": [
+    "courage",
+    "persistence"
+   ]
+  },
+  {
+   "id": 102,
+   "text": "You can't stop the waves, but you can learn to surf.",
+   "author": "Jon Kabat-Zinn",
+   "tags": [
+    "calm"
+   ],
+   "source": "Wherever You Go, There You Are"
+  },
+  {
+   "id": 103,
+   "text": "Life can only be understood backwards; but it must be lived forwards.",
+   "author": "Søren Kierkegaard",
+   "tags": [
+    "growth",
+    "start"
+   ],
+   "source": "Journals, 1843"
+  },
+  {
+   "id": 104,
+   "text": "He who has a why to live can bear almost any how.",
+   "author": "Friedrich Nietzsche",
+   "tags": [
+    "persistence",
+    "focus"
+   ],
+   "source": "Twilight of the Idols"
+  },
+  {
+   "id": 105,
+   "text": "Life shrinks or expands in proportion to one's courage.",
+   "author": "Anaïs Nin",
+   "tags": [
+    "courage"
+   ],
+   "source": "The Diary of Anaïs Nin"
+  },
+  {
+   "id": 106,
+   "text": "Seize the day, trusting as little as possible in tomorrow.",
+   "author": "Horace",
+   "tags": [
+    "start",
+    "time"
+   ],
+   "source": "Odes"
+  },
+  {
+   "id": 107,
+   "text": "Be patient and tough; someday this pain will be useful to you.",
+   "author": "Ovid",
+   "tags": [
+    "persistence",
+    "growth"
+   ],
+   "source": "Amores"
+  },
+  {
+   "id": 108,
+   "text": "Stay hungry. Stay foolish.",
+   "author": "Steve Jobs",
+   "tags": [
+    "creativity",
+    "courage"
+   ],
+   "source": "Stanford commencement, 2005"
+  },
+  {
+   "id": 109,
+   "text": "The only way to do great work is to love what you do.",
+   "author": "Steve Jobs",
+   "tags": [
+    "work",
+    "joy"
+   ],
+   "source": "Stanford commencement, 2005"
+  },
+  {
+   "id": 110,
+   "text": "Real artists ship.",
+   "author": "Steve Jobs",
+   "tags": [
+    "finish",
+    "work"
+   ]
+  },
+  {
+   "id": 111,
+   "text": "If there's a book that you want to read, but it hasn't been written yet, then you must write it.",
+   "author": "Toni Morrison",
+   "tags": [
+    "creativity",
+    "start"
+   ]
+  },
+  {
+   "id": 112,
+   "text": "You can't use up creativity. The more you use, the more you have.",
+   "author": "Maya Angelou",
+   "tags": [
+    "creativity"
+   ]
+  },
+  {
+   "id": 113,
+   "text": "My mission in life is not merely to survive, but to thrive; and to do so with some passion, some compassion, some humor, and some style.",
+   "author": "Maya Angelou",
+   "tags": [
+    "joy",
+    "kindness"
+   ]
+  },
+  {
+   "id": 114,
+   "text": "I really think a champion is defined not by their wins but by how they can recover when they fall.",
+   "author": "Serena Williams",
+   "tags": [
+    "persistence",
+    "growth"
+   ]
+  },
+  {
+   "id": 115,
+   "text": "Very little is needed to make a happy life; it is all within yourself, in your way of thinking.",
+   "author": "Marcus Aurelius",
+   "tags": [
+    "calm",
+    "joy",
+    "simplicity"
+   ],
+   "source": "Meditations"
+  }
+ ]
+}
