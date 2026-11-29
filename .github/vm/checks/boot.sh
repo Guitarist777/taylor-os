@@ -4,7 +4,7 @@
 # goes to her desktop with no text on the way, and a disk password would still be asked on the boot screen.
 # Screenshots: out/boot-NNN.png (a restart, every ~0.7 s), out/boot-signin-NN.png, out/boot-still-*.png, out/boot-off-*.png.
 . .github/vm/checks/lib.sh
-expect boot 41
+expect boot 42
 pip install --quiet pillow >/dev/null 2>&1 || true
 gsudo() { printf "echo taylortest | sudo -S sh -c '%s'" "$1"; }
 
@@ -58,6 +58,7 @@ vm boot-3 \
   "$(ok 'her opening played in full' "$(gsudo 'grep -q "opening full" /tmp/taylor-greeter-scene.log')")" \
   "$(ok 'the lost dot is fetched by its friend' "$(gsudo 'grep -q "the friend goes to fetch the lost dot" /tmp/taylor-greeter-scene.log')")" \
   "$(ok 'the lost dot hops and the friend hops lower' "$(gsudo 'grep -q "the lost dot hops, the friend hops lower" /tmp/taylor-greeter-scene.log')")" \
+  "$(ok 'the first login screen after a start holds her dark while the monitor switches' "$(gsudo 'grep -q "held her dark 1500 ms" /tmp/taylor-greeter-scene.log')")" \
   "$(ok 'the opening hands over to the login' "$(gsudo 'grep -qE "the hand-off begins at 14[.][67] s" /tmp/taylor-greeter-scene.log')")" \
   "$(ok 'no QML errors on her login screen' "$(gsudo '! grep -qiE "ReferenceError|TypeError|is not defined|Cannot assign" /tmp/taylor-greeter-scene.log')")" \
   "$(ok 'her login screen is drawn by the graphics card, with no shader errors' "$(gsudo 'grep -q "drawn by the graphics card" /tmp/taylor-greeter-scene.log && ! grep -qiE "ShaderEffect|qsb|shader.*(fail|error)|more shapes than" /tmp/taylor-greeter-scene.log')")" \

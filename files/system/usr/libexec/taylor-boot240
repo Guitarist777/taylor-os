@@ -1,0 +1,151 @@
+#!/usr/bin/python3 -I
+"""TAYLOR OS: her screen at its highest refresh rate from the very start of boot (her pick 2026-11-29, "try 240 at boot").
+
+Why: her monitor's preferred mode (the one the console and the boot screen use) is 2560x1440 at 60 Hz; its 240 Hz mode
+lives in the DisplayID part of its EDID. The login screen asks for 240, so the monitor re-syncs there: 1-2 s of black
+between the boot screen and her opening. The kernel option video=...@240 does not help on NVIDIA: the driver refuses
+the "user-defined" mode the kernel makes when it does not find one to match at that moment.
+
+What this does: a copy of her monitor's own EDID with one bit changed, the DisplayID "preferred" flag on its fastest
+2560x1440 timing (and the checksums), loaded at boot through the kernel's EDID override, which NVIDIA's driver honours
+(drm_edid_override_connector_update). Then the console, the boot screen and the login screen all start at 240.
+The copy is made on her PC from her monitor and stays in /etc (it holds the monitor's serial number: never in the repo).
+It goes into the early boot image too, because the NVIDIA driver loads before her root drive is up.
+
+  taylor-boot240 status            what is set
+  taylor-boot240 make CONNECTOR    write the corrected copy (as root): /etc/taylor-os/firmware/edid/CONNECTOR-boot.bin
+  taylor-boot240 on CONNECTOR      make it, put it in the boot image and the kernel options (rpm-ostree; takes effect at
+                                   the next start; the boot menu keeps the start before it)
+  taylor-boot240 off               take it all back out
+"""
+import glob
+import os
+import subprocess
+import sys
+
+FW_DIR = "/etc/taylor-os/firmware"
+
+
+def edid_of(conn):
+    for p in glob.glob(f"/sys/class/drm/card*-{conn}/edid"):
+        d = open(p, "rb").read()
+        if len(d) >= 128:
+            return d
+    return b""
+
+
+def fix_block_sum(b, start):
+    """The last byte of each 128-byte EDID block makes the block sum to 0 mod 256."""
+    blk = b[start:start + 128]
+    b[start + 127] = (-sum(blk[:127])) & 0xFF
+
+
+def patch(d):
+    """Returns (new edid, what was marked) or raises."""
+    b = bytearray(d)
+    n_ext = b[126]
+    for e in range(1, n_ext + 1):
+        s = 128 * e
+        if b[s] != 0x70:                    # a DisplayID extension block
+            continue
+        sec_len = b[s + 2]
+        i = s + 5
+        end = s + 5 + sec_len
+        best = None
+        while i < end:
+            tag, ln = b[i], b[i + 2]
+            if tag == 0x03:                 # Type I detailed timings, 20 bytes each
+                for j in range(i + 3, i + 3 + ln, 20):
+                    t = b[j:j + 20]
+                    if len(t) < 20:
+                        break
+                    pc = (t[0] | t[1] << 8 | t[2] << 16) + 1          # 10 kHz units
+                    ha = (t[4] | t[5] << 8) + 1; hb = (t[6] | t[7] << 8) + 1
+                    va = (t[12] | t[13] << 8) + 1; vb = (t[14] | t[15] << 8) + 1
+                    hz = pc * 10000 / ((ha + hb) * (va + vb))
+                    if best is None or (ha * va, hz) > (best[1] * best[2], best[3]):
+                        best = (j, ha, va, hz)
+            i += 3 + ln
+        if not best:
+            continue
+        j, ha, va, hz = best
+        b[j + 3] |= 0x80                                              # the "preferred" flag
+        # the DisplayID section checksum is the byte right after the section
+        b[s + 5 + sec_len] = (-sum(b[s + 1:s + 5 + sec_len])) & 0xFF
+        fix_block_sum(b, s)
+        return bytes(b), f"{ha}x{va} @ {hz:.2f} Hz"
+    raise SystemExit("no DisplayID timing found in this monitor's EDID: nothing to mark")
+
+
+def check(d):
+    for k in range(0, len(d), 128):
+        if sum(d[k:k + 128]) & 0xFF:
+            raise SystemExit(f"checksum wrong in block {k // 128}")
+
+
+def run(cmd):
+    print("+", " ".join(cmd), flush=True)
+    return subprocess.run(cmd).returncode
+
+
+def kargs():
+    try:
+        return open("/proc/cmdline").read().split()
+    except OSError:
+        return []
+
+
+def main(a):
+    cmd = a[1] if len(a) > 1 else "status"
+    if cmd == "status":
+        ks = kargs()
+        print("kernel options now:", " ".join(k for k in ks if k.startswith(("video=", "drm.edid_firmware=", "firmware_class.path="))) or "none of ours")
+        for f in sorted(glob.glob(FW_DIR + "/edid/*.bin")):
+            print("corrected copy:", f)
+        r = subprocess.run(["rpm-ostree", "initramfs-etc"], capture_output=True, text=True)
+        print((r.stdout or r.stderr).strip())
+        return 0
+    if cmd in ("make", "on"):
+        if len(a) < 3:
+            print(__doc__); return 2
+        conn = a[2]
+        d = edid_of(conn)
+        if not d:
+            raise SystemExit(f"no monitor on {conn}")
+        new, what = patch(d)
+        check(new)
+        dest = f"{FW_DIR}/edid/{conn}-boot.bin"
+        if os.geteuid() != 0:
+            # writing /etc needs root: hand the bytes to a root helper (her password, typed into her own prompt)
+            tmp = f"/tmp/taylor-boot240-{os.getuid()}.bin"
+            open(tmp, "wb").write(new)
+            if run(["pkexec", "sh", "-c", f"install -D -m 644 '{tmp}' '{dest}'"]) != 0:
+                raise SystemExit("not written")
+            os.remove(tmp)
+        else:
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            open(dest, "wb").write(new)
+        print(f"marked preferred: {what}; written {dest}")
+        if cmd == "make":
+            return 0
+        if run(["rpm-ostree", "initramfs-etc", f"--track={dest}"]) != 0:
+            raise SystemExit("could not add it to the boot image")
+        if run(["rpm-ostree", "kargs", f"--append-if-missing=firmware_class.path={FW_DIR}",
+                f"--append-if-missing=drm.edid_firmware={conn}:edid/{conn}-boot.bin"]) != 0:
+            raise SystemExit("could not set the kernel options")
+        print("done: it takes effect at the next start (the start before it stays in the boot menu)")
+        return 0
+    if cmd == "off":
+        for f in sorted(glob.glob(FW_DIR + "/edid/*-boot.bin")):
+            run(["rpm-ostree", "initramfs-etc", f"--untrack={f}"])
+        ks = [k for k in kargs() if k.startswith(("drm.edid_firmware=", "firmware_class.path=" + FW_DIR))]
+        if ks:
+            run(["rpm-ostree", "kargs"] + [f"--delete-if-present={k}" for k in ks])
+        print("off: the next start is as before")
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -29,6 +29,13 @@ PanelWindow {
     // TAYLOR_GREETER_HOLD=1 stops the clock where TAYLOR_GREETER_FROM put it (the preview's still frames).
     property bool held: Quickshell.env("TAYLOR_GREETER_HOLD") === "1"
     property bool started: false
+    // The first login screen after a start, without the 240-at-boot fix (taylor-boot240): the monitor re-syncs from its
+    // boot mode (60 Hz) to 240 as this screen comes up, 1-2 s of black. Her dark holds this long first, so the black
+    // falls inside the dark and the opening is never cut short (her pick 2026-11-29). taylor-greeter-scene decides.
+    readonly property real holdMs: {
+        const v = parseFloat(Quickshell.env("TAYLOR_GREETER_HOLD_MS") || "");
+        return isNaN(v) ? 0 : v;
+    }
     property int marks: 0
     property real lastW: 0
     property real lastH: 0
@@ -173,6 +180,7 @@ PanelWindow {
     Word { id: w2 }
     Word { id: w3 }
     Rectangle { id: skipDark; anchors.fill: parent; color: "#0B0D0C"; opacity: 0; visible: opacity > 0 }
+    Rectangle { id: holdCover; anchors.fill: parent; color: "#0B0D0C"; opacity: win.holdMs > 0 ? 1 : 0; visible: opacity > 0 }
     Rectangle { anchors.fill: parent; color: "#0F1010"; opacity: win.fade; visible: opacity > 0 }   // fadeOut()
 
     // the shapes of each frame, as 6 texels each (gpu_draw.js); the shaders above read it as their texture
@@ -226,6 +234,8 @@ PanelWindow {
     FrameAnimation {
         running: win.started
         onTriggered: {
+            if (win.holdMs > 0 && Date.now() - win.startedMs < win.holdMs) { holdCover.opacity = 1; return; }
+            if (holdCover.opacity > 0) { holdCover.opacity = 0; console.info("taylor-greeter: held her dark " + win.holdMs + " ms for the monitor to switch"); }
             if (!win.held) {
                 Eng.advance(frameTime);
                 if (win.unlockAt >= 0 && Eng.welcomeFor() >= 0) {
