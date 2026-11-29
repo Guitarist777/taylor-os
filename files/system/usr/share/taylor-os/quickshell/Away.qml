@@ -16,6 +16,9 @@
 // screen; it then waits a full idle time again after the video or game stops. Any input at all ends the idle (the
 // compositor tells us), and the cover also takes clicks and keys as input.
 //
+// Her "Never" (Settings > Lock and timeout, 2026-11-29): no timeout at all; Windows key + L and locking before sleep
+// still work.
+//
 // Tests only: TAYLOR_IDLE_SECONDS and TAYLOR_WAIT_SECONDS replace her minutes. IPC "lock": now (lock at once), away
 // (start the timeout now), arrived (the lock screen has unlocked), state.
 import Quickshell
@@ -92,6 +95,7 @@ Scope {
     }
     function idleBegan() {
         if (phase !== "off") return;
+        if (Prefs.neverLock) { console.info("taylor-away: idle, but she picked Never: no timeout"); return; }
         mediaCheck.running = true;
     }
     // the focused window full screen (a game, a film), asked of Hyprland at the moment it matters
@@ -111,7 +115,7 @@ Scope {
                     console.info("taylor-away: held (" + (full ? "a full-screen window" : "something is playing") + ")");
                     return;
                 }
-                if (!idle.isIdle || aw.phase !== "off") return;
+                if (!idle.isIdle || aw.phase !== "off" || Prefs.neverLock) return;
                 if (now < aw.heldUntil) return;
                 aw.start("idle");
             }

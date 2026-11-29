@@ -1,7 +1,7 @@
 # Phases 6 and 7 (her build brief): the lock screen and unlock, the backup lock screen if hers dies, the timeout to
 # lock (and its cancel), and the goodnight before the PC powers off. Run LAST: the shutdown check turns the PC off.
 . .github/vm/checks/lib.sh
-expect lock 34
+expect lock 35
 
 # her login session's LockedHint (yes / no), the lock screen's process, and its log
 LH='s=$(loginctl list-sessions --no-legend | awk '"'"'$3=="tester"{print $1}'"'"' | while read s; do [ "$(loginctl show-session $s -p Seat --value)" = seat0 ] && echo $s; done | head -1); loginctl show-session $s -p LockedHint --value'
@@ -139,7 +139,14 @@ sleep 9
 shot lock-19-back-after-timeout
 vm lock-10 \
   "$(ok 'her password unlocks after the timeout' "[ \"\$($LH)\" = no ] && ! $LQS >/dev/null")" \
-  "$(ok 'the timeout cover is gone after the unlock' "\$Q call lock state | grep -q '^off'")" \
+  "$(ok 'the timeout cover is gone after the unlock' "\$Q call lock state | grep -q '^off'")"
+# ---- her "Never" (2026-11-29): with the same 15 s idle time, nothing starts ----
+vm lock-never \
+  "python3 -c 'import json,os; p=os.path.expanduser(\"~/.config/taylor-os/settings.json\"); d=json.load(open(p)); d[\"neverLock\"]=True; json.dump(d,open(p,\"w\"),indent=4)'; sleep 30; \$Q call lock state" \
+  "$(ok 'with Never on, being idle does not start the timeout' "\$Q call lock state | grep -q '^off' && [ \"\$($LH)\" = no ] && $DLOG | grep -q 'she picked Never'")"
+$V move 300 300 "$SW" "$SH"     # input first, so switching Never back off cannot start a timeout at once
+vm lock-reset \
+  "python3 -c 'import json,os; p=os.path.expanduser(\"~/.config/taylor-os/settings.json\"); d=json.load(open(p)); d[\"neverLock\"]=False; json.dump(d,open(p,\"w\"),indent=4)'" \
   "sed -i -E 's/\"idleMinutes\": *[0-9.]+/\"idleMinutes\": 3/; s/\"waitMinutes\": *[0-9.]+/\"waitMinutes\": 2/' $SET" \
   "$(ok 'her timeout minutes are back to 3 and 2' "grep -qE '\"idleMinutes\": *3' $SET && grep -qE '\"waitMinutes\": *2' $SET")"
 

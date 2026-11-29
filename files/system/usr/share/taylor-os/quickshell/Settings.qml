@@ -381,9 +381,17 @@ FloatingWindow {
                         wrapMode: Text.WordWrap
                         color: Theme.muted
                         font.family: Theme.sans; font.pixelSize: 13
-                        text: "Locks about <font color=\"" + Theme.text + "\">" + lockPage.mins(lockPage.total) + "</font> after you stop. The fainter dots are TAYLOR waiting."
+                        text: Prefs.neverLock ? "Never locks by itself. Windows key + L locks it, and it still locks before sleep."
+                              : "Locks about <font color=\"" + Theme.text + "\">" + lockPage.mins(lockPage.total) + "</font> after you stop. The fainter dots are TAYLOR waiting."
                     }
                     SRow {
+                        label: "Never lock by itself"
+                        small: "The screen stays on until you lock it"
+                        Switch { placeName: "neverlock"; on: Prefs.neverLock; onFlip: { Prefs.neverLock = !Prefs.neverLock; console.info("taylor-settings: never lock " + Prefs.neverLock); } }
+                    }
+                    SRow {
+                        opacity: Prefs.neverLock ? 0.4 : 1
+                        enabled: !Prefs.neverLock
                         label: "Start dimming after"
                         small: "Windows fade and TAYLOR glides to the middle"
                         Row {
@@ -400,6 +408,8 @@ FloatingWindow {
                         }
                     }
                     SRow {
+                        opacity: Prefs.neverLock ? 0.4 : 1
+                        enabled: !Prefs.neverLock
                         label: "TAYLOR waits"
                         small: "How long she asks \"Still there?\" before locking"
                         Row {

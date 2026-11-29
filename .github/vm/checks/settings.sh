@@ -1,7 +1,7 @@
 # Her Settings window and the volume and brightness ring (2026-11-21). Real clicks on the real window: where each control
 # is comes from Settings' own log ("taylor-settings: place NAME x y", window pixels) plus where Hyprland put the window.
 . .github/vm/checks/lib.sh
-expect settings 44
+expect settings 47
 L='timeout 8 quickshell log --pid $(pgrep -u tester -x quickshell | head -1) 2>&1'
 AT="hyprctl -j clients | python3 -c 'import json,sys; c=[w for w in json.load(sys.stdin) if w[\"title\"]==\"Settings\"]; print(\"SETAT\", *(c[0][\"at\"] + c[0][\"size\"] + [int(c[0][\"floating\"])]) if c else (\"none\",))'"
 PLACES="$L | grep -oE 'place [^ ]+ [0-9]+ [0-9]+' | tail -60"
@@ -85,6 +85,16 @@ shot lock-changed
 vm lock \
   "t=\$($L | grep -oE 'lock total=[0-9.]+ idle=[0-9.]+ wait=[0-9.]+' | tail -1); echo \"LINE \$t\"; python3 -c 'import json,os,sys; p=json.load(open(os.path.expanduser(\"~/.config/taylor-os/settings.json\"))); kv=dict(x.split(\"=\") for x in sys.argv[1].split()[1:]); i,w=p[\"idleMinutes\"],p[\"waitMinutes\"]; sys.exit(0 if kv and float(kv[\"total\"])==i+w and float(kv[\"idle\"])==i and float(kv[\"wait\"])==w and (i,w)!=(3,2) else 1)' \"\$t\" && echo 'PASS the two timeout times are written and the total adds them up' || echo 'FAIL the two timeout times are written and the total adds them up'" \
   "grep -E 'idleMinutes|waitMinutes' ~/.config/taylor-os/settings.json"
+# 5b. "Never lock by itself" (her pick 2026-11-29): the switch is saved, then switched back off
+vm never-open "\$Q call settings section Lock-and-timeout; sleep 3" "$AT" "$PLACES"
+tap never-open neverlock; sleep 2
+shot lock-never
+vm never-on \
+  "$(ok 'Never lock by itself is saved' "grep -q '\"neverLock\": true' ~/.config/taylor-os/settings.json")" \
+  "$(ok '...and the page says it never locks by itself' "$L | grep -q 'taylor-settings: never lock true'")" \
+  "grep neverLock ~/.config/taylor-os/settings.json"
+tap never-open neverlock; sleep 2
+vm never-off "$(ok '...and switching it back off is saved too' "grep -q '\"neverLock\": false' ~/.config/taylor-os/settings.json")" "grep neverLock ~/.config/taylor-os/settings.json"
 
 # 6. The volume and brightness ring, from the real volume keys, while Settings is the window in use
 vm osd-before \

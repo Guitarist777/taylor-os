@@ -24,6 +24,7 @@ Singleton {
     property alias waitMinutes: a.waitMinutes       // TAYLOR waits in the middle (default 2)
     property alias stayAwakeForMedia: a.stayAwakeForMedia
     property alias lockOnSleep: a.lockOnSleep
+    property alias neverLock: a.neverLock           // "Never": the timeout never starts by itself (her pick 2026-11-29)
     // TAYLOR
     property alias showTaylor: a.showTaylor
     property alias statusLine: a.statusLine
@@ -86,6 +87,7 @@ Singleton {
             property real waitMinutes: 2
             property bool stayAwakeForMedia: true
             property bool lockOnSleep: true
+            property bool neverLock: false
             property bool showTaylor: true
             property bool statusLine: true
             property bool askTaylor: true
