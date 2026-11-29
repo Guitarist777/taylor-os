@@ -7,6 +7,9 @@
 // taylor-screenshot clears anything older than 30 minutes). taylor-screenshot captures, then calls pop(path) here (ipc: "shot pop"); a
 // new screenshot first calls away(), so this picture is kept and never lands in the next one.
 // It never takes the keyboard; it is on the Overlay layer so it shows over a full-screen window too.
+// A screen recording shows here the same way (clip(): its first frame as the picture, a play mark and its length; kept
+// recordings go to Videos/Screen Recordings; taylor-record). Slide and fade follow the clock, not Qt's animations, which
+// stall under her desktop's threaded render loop (TAYLOR's panel, 2026-11-29).
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
@@ -16,7 +19,13 @@ import QtQuick
 PanelWindow {
     id: win
     property QtObject theme
-    property string path: ""             // the picture now showing ("" = none)
+    property string path: ""             // the picture (or recording) now showing ("" = none)
+    property string thumb: ""            // a recording's first frame (a picture shows itself)
+    property string label: ""            // a recording's length, "0:12"
+    property real inAt: 0                // when it started sliding in (0 = not moving)
+    property real outAt: 0               // when it started fading away
+    property real slideU: 1              // 0 = just off to the right, 1 = in place
+    property real fadeU: 0               // 1 = gone
     property bool out: false             // sliding away
     property string grabbed: ""          // the small picture the pointer carries while dragging
 
@@ -48,16 +57,28 @@ PanelWindow {
         else if (how === "open") run("keep", p, " | xargs -r -d '\\n' xdg-open");
         else if (how === "forget") run("forget", p);
         // "dropped": it went into an app; the file stays in the memory folder for the app to read
-        win.path = ""; win.grabbed = ""; win.out = false;
+        win.path = ""; win.thumb = ""; win.label = ""; win.grabbed = ""; win.out = false;
+        win.outAt = 0; win.fadeU = 0;
         life.stop();
     }
-    function show(p) {
+    function show(p, th, lab) {
         if (win.path) finish("keep");
-        win.out = false; win.grabbed = "";
+        win.out = false; win.grabbed = ""; win.outAt = 0; win.fadeU = 0;
+        win.thumb = th || ""; win.label = lab || "";
         win.path = p;
-        if (win.theme && win.theme.still) slide.x = 0; else slideIn.restart();
+        if (win.theme && win.theme.still) { win.slideU = 1; win.inAt = 0; } else { win.slideU = 0; win.inAt = Date.now(); }
         life.restart();
-        console.info("taylor-shot: showing");
+        console.info("taylor-shot: showing" + (th ? " a recording" : ""));
+    }
+    Timer {
+        interval: 4
+        repeat: true
+        running: win.inAt > 0 || win.outAt > 0
+        onTriggered: {
+            const now = Date.now();
+            if (win.inAt > 0) { const v = Math.min(1, (now - win.inAt) / 260); win.slideU = 1 - Math.pow(1 - v, 3); if (v >= 1) win.inAt = 0; }
+            if (win.outAt > 0) { win.fadeU = Math.min(1, (now - win.outAt) / 240); if (win.fadeU >= 1) { win.outAt = 0; win.finish("keep"); } }
+        }
     }
     function away() { if (win.path) finish("keep"); }
 
@@ -76,17 +97,14 @@ PanelWindow {
         id: life
         interval: 6000
         running: false
-        onTriggered: if (ma.containsMouse || xm.containsMouse || ma.drag.active) restart(); else win.out = true
+        onTriggered: if (ma.containsMouse || xm.containsMouse || ma.drag.active) restart(); else { win.out = true; win.outAt = Date.now(); }
     }
-    Timer { id: gone; interval: 260; running: win.out; onTriggered: win.finish("keep") }
 
     Item {
         id: slide
-        x: 0
+        x: (1 - win.slideU) * (win.cw + win.pad)
         width: win.cw + 2 * win.pad; height: win.ch + 2 * win.pad
-        opacity: win.out ? 0 : 1
-        NumberAnimation on x { id: slideIn; running: false; from: win.cw + win.pad; to: 0; duration: 260; easing.type: Easing.OutCubic }
-        Behavior on opacity { NumberAnimation { duration: 240 } }
+        opacity: 1 - win.fadeU
 
         Rectangle {              // a soft shadow
             x: win.pad - 2; y: win.pad + 1; width: win.cw + 4; height: win.ch + 4; radius: 12
@@ -99,12 +117,29 @@ PanelWindow {
             Image {
                 id: img
                 anchors.fill: parent
-                source: win.path ? "file://" + win.path : ""
+                source: win.thumb ? "file://" + win.thumb : (win.path ? "file://" + win.path : "")
                 sourceSize.width: 520
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: false
                 onStatusChanged: if (status === Image.Ready) card.grabToImage(r => win.grabbed = r.url, Qt.size(win.cw * 0.6, win.ch * 0.6))
+            }
+            // a recording: a play mark in the middle and its length in the corner
+            Rectangle {
+                visible: win.thumb !== ""
+                anchors.centerIn: parent; width: 44; height: 44; radius: 22
+                color: Qt.rgba(0, 0, 0, 0.55); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.35)
+                Canvas {
+                    anchors.fill: parent
+                    onPaint: { const x = getContext("2d"); x.reset(); x.fillStyle = "#EDEFEE"; x.beginPath(); x.moveTo(17, 13); x.lineTo(32, 22); x.lineTo(17, 31); x.closePath(); x.fill(); }
+                }
+            }
+            Rectangle {
+                visible: win.label !== ""
+                anchors { right: parent.right; bottom: parent.bottom; margins: 7 }
+                width: len.implicitWidth + 12; height: 20; radius: 6
+                color: Qt.rgba(0, 0, 0, 0.6)
+                Text { id: len; anchors.centerIn: parent; text: win.label; color: "#EDEFEE"; font.pixelSize: 12; font.family: win.theme ? win.theme.sans : "" }
             }
             Rectangle { anchors.fill: parent; radius: 10; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.28) }
             scale: ma.pressed && !ma.drag.active ? 0.97 : 1

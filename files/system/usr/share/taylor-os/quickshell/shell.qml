@@ -303,9 +303,12 @@ ShellRoot {
     Osd { screen: root.mainScreen; theme: root.c }
     // a screenshot's little picture in the bottom right: drag it into an app, or it is saved (Shot.qml, taylor-screenshot)
     Shot { id: shotW; screen: root.mainScreen; theme: root.c }
+    // a screen recording's red pill above the clock (Record.qml, taylor-record)
+    Record { screen: root.mainScreen; theme: root.c }
     IpcHandler {
         target: "shot"
         function pop(path: string): string { shotW.show(path); return "ok"; }
+        function clip(path: string, thumb: string, label: string): string { shotW.show(path, thumb, label); return "ok"; }   // a screen recording
         function away(): string { shotW.away(); return "ok"; }
         function state(): string { return shotW.path ? "showing" : "none"; }
     }

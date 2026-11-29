@@ -8,7 +8,7 @@
 # it. It is copied too, so Ctrl + V pastes it. Until then it lives only in her session's memory folder.
 # If the desktop is not answering, it is saved straight away with a note instead.
 #   taylor-screenshot screen|area|window      take one
-#   taylor-screenshot keep FILE               (the little picture) move it from the memory folder into Pictures/Screenshots
+#   taylor-screenshot keep FILE               (the little picture) move it into Pictures/Screenshots (a recording: Videos/Screen Recordings)
 #   taylor-screenshot forget FILE             (the little picture's x) throw it away
 #   taylor-screenshot where                   where they are saved
 #   taylor-screenshot landed                  (the little picture, after a drag) "window" if the pointer is over a window
@@ -19,20 +19,33 @@ dir="$(xdg-user-dir PICTURES 2>/dev/null || true)"
 [ -n "$dir" ] && [ "$dir" != "$HOME" ] || dir="$HOME/Pictures"
 dir="$dir/Screenshots"
 mem="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/taylor-shots"
+# screen recordings (taylor-record) wait on the disk, not in memory (they can be big), and are kept in Videos
+rec="${XDG_CACHE_HOME:-$HOME/.cache}/taylor-shots"
+vids="$(xdg-user-dir VIDEOS 2>/dev/null || true)"
+[ -n "$vids" ] && [ "$vids" != "$HOME" ] || vids="$HOME/Videos"
+vids="$vids/Screen Recordings"
 
-# a file the little picture names must be one of ours in the memory folder
-ours() { case "$1" in "$mem"/*.png) [ "$(dirname -- "$1")" = "$mem" ] && [ -f "$1" ] ;; *) false ;; esac; }
+# a file the little picture names must be one of ours: a picture in the memory folder or a recording in the cache folder
+ours() {
+    case "$1" in
+        "$mem"/*.png) [ "$(dirname -- "$1")" = "$mem" ] && [ -f "$1" ] ;;
+        "$rec"/*.mp4) [ "$(dirname -- "$1")" = "$rec" ] && [ -f "$1" ] ;;
+        *) false ;;
+    esac
+}
 
 keep() {
-    mkdir -p "$dir" || return 1
-    local b to n=2
-    b="$(basename -- "$1" .png)"; to="$dir/$b.png"
-    while [ -e "$to" ]; do to="$dir/$b ($n).png"; n=$((n + 1)); done
+    local to_dir="$dir" ext=png b to n=2
+    case "$1" in *.mp4) to_dir="$vids"; ext=mp4; rm -f -- "${1%.mp4}.png" ;; esac    # (a recording's first-frame picture goes)
+    mkdir -p "$to_dir" || return 1
+    b="$(basename -- "$1" ".$ext")"; to="$to_dir/$b.$ext"
+    while [ -e "$to" ]; do to="$to_dir/$b ($n).$ext"; n=$((n + 1)); done
     mv -- "$1" "$to" && echo "$to"
 }
 
 case "$what" in
   where) echo "$dir"; exit 0 ;;
+  where-videos) echo "$vids"; exit 0 ;;    # where kept recordings go (the virtual PC's check asks)
   landed)    # an app that took the drop does not always say so on Wayland; letting go over a window counts as given
     python3 -I - <<'PY'
 import json, subprocess
@@ -52,7 +65,7 @@ else:
 PY
     exit 0 ;;
   keep) ours "${2:-}" || exit 1; keep "$2"; exit ;;
-  forget) ours "${2:-}" || exit 1; rm -f -- "$2"; exit ;;
+  forget) ours "${2:-}" || exit 1; case "$2" in *.mp4) rm -f -- "${2%.mp4}.png" ;; esac; rm -f -- "$2"; exit ;;
   screen|area|window) ;;
   *) echo "usage: taylor-screenshot screen|area|window | keep FILE | forget FILE | where" >&2; exit 2 ;;
 esac

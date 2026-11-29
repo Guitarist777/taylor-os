@@ -676,6 +676,10 @@ hl.bind("Print",               function() shot("screen") end)
 hl.bind(mod .. " + SHIFT + S", function() shot("area") end)
 hl.bind("ALT + Print",         function() shot("window") end)
 hl.bind("ALT + Sys_Req",       function() shot("window") end)
+-- Screen recording (her ask 2026-11-29): Windows key + Shift + R, the Snipping Tool's key, starts one (drag over a part or
+-- click a screen) and stops it again (/usr/libexec/taylor-record; the red pill above the clock stops it too).
+pcall(hl.unbind, mod .. " + SHIFT + R")
+hl.bind(mod .. " + SHIFT + R", function() hl.dispatch(hl.dsp.exec_cmd("/usr/libexec/taylor-record toggle")) end)
 
 -- her screen (Settings > Display: refresh rate, scale, HDR, variable refresh rate; 2026-11-25)
 local displayOk, displayErr = pcall(dofile, "/usr/share/taylor-os/hypr/display.lua")

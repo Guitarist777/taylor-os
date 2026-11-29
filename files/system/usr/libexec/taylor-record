@@ -1,0 +1,74 @@
+#!/usr/bin/bash
+# TAYLOR OS screen recording (her ask 2026-11-29). Windows key + Shift + R, the Snipping Tool's key:
+#   first press   drag over the part to record, or click a screen for all of it (Esc or a right click: nothing happens)
+#   while it runs a red "Recording 0:12" pill above the clock (Record.qml); a click on it, or the keys again, stops it
+#   when it stops the same little picture as a screenshot (Shot.qml): drag it into an app and it is not saved; left
+#                 alone it is saved to Videos/Screen Recordings; a click saves and opens it; its x throws it away
+# Video only (no sound), 60 pictures a second, H.264 in an .mp4. The graphics card's own encoder (NVENC) does the work
+# when there is one, so games and the desktop do not slow down; otherwise x264 on the processor. Until it is kept the
+# recording waits in ~/.cache/taylor-shots (cleared after 30 minutes), not in memory: recordings can be big.
+#   taylor-record toggle | start | stop | status
+set -u
+what="${1:-toggle}"
+run="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+pidf="$run/taylor-record.pid"
+filef="$run/taylor-record.file"
+rec="${XDG_CACHE_HOME:-$HOME/.cache}/taylor-shots"
+
+recording() { [ -f "$pidf" ] && kill -0 "$(cat "$pidf" 2>/dev/null)" 2>/dev/null; }
+tell() { timeout 2 quickshell ipc call record "$@" >/dev/null 2>&1; }
+
+stop() {
+    if ! recording; then rm -f "$pidf" "$filef"; tell stopped; return 0; fi
+    local pid file thumb secs label
+    pid="$(cat "$pidf")"; file="$(cat "$filef")"
+    kill -INT "$pid" 2>/dev/null                       # wf-recorder finishes the file on Ctrl+C
+    for _ in $(seq 1 100); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+    rm -f "$pidf" "$filef"
+    tell stopped
+    if [ ! -s "$file" ]; then rm -f -- "$file"; return 1; fi
+    thumb="${file%.mp4}.png"
+    ffmpeg -v error -y -i "$file" -frames:v 1 -vf "scale=520:-2" "$thumb" </dev/null 2>/dev/null
+    secs="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$file" 2>/dev/null | cut -d. -f1)"
+    secs="${secs:-0}"; [[ "$secs" =~ ^[0-9]+$ ]] || secs=0
+    label="$(printf '%d:%02d' $((secs / 60)) $((secs % 60)))"
+    if [ "$(timeout 3 quickshell ipc call shot clip "$file" "$thumb" "$label" 2>/dev/null)" = ok ]; then
+        echo "$file"
+    else
+        saved="$(/usr/libexec/taylor-screenshot keep "$file")" || return 1
+        notify-send -a "Screen recording" "Screen recording saved" "In Videos/Screen Recordings." 2>/dev/null &
+        echo "$saved"
+    fi
+}
+
+start() {
+    mkdir -p "$rec" && chmod 700 "$rec" || exit 1
+    find "$rec" -maxdepth 1 -type f -mmin +30 -delete 2>/dev/null
+    [ "$(timeout 2 quickshell ipc call shot away 2>/dev/null)" = ok ] && sleep 0.3    # last little picture kept, out of the way
+    local geo file
+    geo="$(slurp -o -d -b '#0b0d1a66' -c '#e5484dff' -w 2 2>/dev/null)" || exit 0   # cancelled: nothing happens
+    [ -n "$geo" ] || exit 0
+    file="$rec/Screen recording $(date '+%Y-%m-%d %H.%M.%S').mp4"
+    local enc=(-c libx264 -p preset=veryfast -p crf=23)
+    if ffmpeg -v error -f lavfi -i color=black:s=256x256 -frames:v 1 -c:v h264_nvenc -f null - </dev/null >/dev/null 2>&1; then
+        enc=(-c h264_nvenc -p preset=p4 -p rc=vbr -p cq=23)
+    fi
+    setsid wf-recorder -g "$geo" -r 60 -x yuv420p "${enc[@]}" -f "$file" -y </dev/null >"$run/taylor-record.log" 2>&1 &
+    echo $! > "$pidf"; echo "$file" > "$filef"
+    sleep 0.8
+    if ! recording; then
+        rm -f "$pidf" "$filef" "$file"
+        notify-send -a "Screen recording" "Couldn't start recording" "Try again." 2>/dev/null &
+        exit 1
+    fi
+    tell started
+    echo "recording ${enc[1]}"
+}
+
+case "$what" in
+    toggle) if recording; then stop; else start; fi ;;
+    start) recording || start ;;
+    stop) stop ;;
+    status) recording && echo recording || echo idle ;;
+    *) echo "usage: taylor-record toggle|start|stop|status" >&2; exit 2 ;;
+esac
