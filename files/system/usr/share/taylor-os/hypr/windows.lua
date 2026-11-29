@@ -615,8 +615,8 @@ function T.showDesktop()
     return "aside " .. #addrs
 end
 -- Minimise (her pick 2026-11-23: buttons on every window). A window whose minimise button she clicks goes to a hidden
--- workspace (an app keeps running); clicking its app on the dock, or picking it in the window switcher, brings it back
--- where it was, in front.
+-- workspace (an app keeps running); clicking its app on the dock, picking it in the window switcher, or clicking its chip at
+-- the bottom middle (her pick 2026-11-29, Minimized.qml) brings it back where it was, in front.
 T.minimized = T.minimized or {}     -- address -> { ws = id, class = class }
 function T.minimize(w)
     if not w or not w.address or not w.workspace then return "no window" end
@@ -632,9 +632,11 @@ end
 function T.unminimize(key)
     local all = byAddress()
     local pick
+    local k = key and (tostring(key):lower():gsub("^0x", "")) or nil      -- an address with or without 0x (the chips send 0x)
     for addr, m in pairs(T.minimized) do
         if not all[addr] then T.minimized[addr] = nil
-        elseif addr == key or (key and m.class:lower() == tostring(key):lower()) then pick = addr end
+        elseif addr == key or (k and (tostring(addr):lower():gsub("^0x", "")) == k)
+            or (key and m.class:lower() == tostring(key):lower()) then pick = addr end
     end
     if not pick then return "" end
     local m, w = T.minimized[pick], all[pick]

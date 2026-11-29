@@ -314,6 +314,8 @@ ShellRoot {
     // dock, and the dotted outline while dragging a window (on every screen)
     DockReserve { screen: root.mainScreen }
     WorkspaceDots { screen: root.mainScreen; theme: root.c; arrive: root.arriveU }
+    // minimised windows wait at the bottom middle, one chip each (her pick 2026-11-29)
+    Minimized { screen: root.mainScreen; theme: root.c }
     Variants {
         model: Quickshell.screens
         delegate: Component {
