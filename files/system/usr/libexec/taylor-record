@@ -6,14 +6,14 @@
 #                 alone it is saved to Videos/Screen Recordings; a click saves and opens it; its x throws it away
 # Video only (no sound), 60 pictures a second, H.264 in an .mp4. The graphics card's own encoder (NVENC) does the work
 # when there is one, so games and the desktop do not slow down; otherwise x264 on the processor. Until it is kept the
-# recording waits in ~/.cache/taylor-shots (cleared after 30 minutes), not in memory: recordings can be big.
+# recording waits in Downloads/.taylor-shots (cleared after 30 minutes): every browser on her PC may read that folder.
 #   taylor-record toggle | start | stop | status
 set -u
 what="${1:-toggle}"
 run="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 pidf="$run/taylor-record.pid"
 filef="$run/taylor-record.file"
-rec="${XDG_CACHE_HOME:-$HOME/.cache}/taylor-shots"
+rec="$(/usr/libexec/taylor-screenshot where-temp)"   # a hidden folder in Downloads, which every browser may read
 
 recording() { [ -f "$pidf" ] && kill -0 "$(cat "$pidf" 2>/dev/null)" 2>/dev/null; }
 tell() { timeout 2 quickshell ipc call record "$@" >/dev/null 2>&1; }

@@ -3,11 +3,11 @@
 # into an app it is NOT saved; left alone it is saved to Pictures/Screenshots; a click saves and opens it; its x throws
 # it away. Every step uses the real keys and the real mouse.
 . .github/vm/checks/lib.sh
-expect shots 20
+expect shots 21
 W=1280; HH=800
 HELPER=$(gzip -9c .github/vm/checks/shots_helper.py | base64 -w0)
 D='"$(/usr/libexec/taylor-screenshot where)"'
-M='"$XDG_RUNTIME_DIR/taylor-shots"'
+M='"$(/usr/libexec/taylor-screenshot where-temp)"'
 SAVED="ls $D/*.png 2>/dev/null | wc -l"
 INMEM="ls $M/*.png 2>/dev/null | wc -l"
 NEWEST="ls -t $D/*.png 2>/dev/null | head -1"
@@ -34,6 +34,7 @@ vm shots-print \
   "$WL" \
   "$(ok 'Print Screen shows the little picture in the bottom right' "$LAYER | grep -qv none")" \
   "$(ok '...not saved yet while it shows' "[ \$($SAVED) = 0 ] && [ \$($INMEM) = 1 ]")" \
+  "$(ok '...and her sandboxed browser can read it (a drop into Chrome uploads)' "f=\$(ls $M/*.png | head -1); [ \$(flatpak run --command=cat com.google.Chrome \"\$f\" 2>/dev/null | wc -c) -gt 1000 ]")" \
   "$(ok '...and copied, ready to paste' "wl-paste --list-types | grep -qx image/png")" \
   "$LAYER" "$INMEM; $SAVED; wl-paste --list-types" "$QSLOG"
 sleep 7

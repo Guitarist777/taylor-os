@@ -18,9 +18,15 @@ what="${1:-screen}"
 dir="$(xdg-user-dir PICTURES 2>/dev/null || true)"
 [ -n "$dir" ] && [ "$dir" != "$HOME" ] || dir="$HOME/Pictures"
 dir="$dir/Screenshots"
-mem="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/taylor-shots"
-# screen recordings (taylor-record) wait on the disk, not in memory (they can be big), and are kept in Videos
-rec="${XDG_CACHE_HOME:-$HOME/.cache}/taylor-shots"
+# Until it is kept or given away, a picture waits in a hidden folder in her Downloads: the one folder every browser on her
+# PC may read (they run sandboxed as Flatpaks; Chrome and Edge also see Pictures, Firefox only Downloads). It used to wait
+# in her session's memory, which no sandboxed app can see, so a drop into the browser said "upload failed" (2026-11-29).
+# Cleared after 30 minutes either way.
+dl="$(xdg-user-dir DOWNLOAD 2>/dev/null || true)"
+[ -n "$dl" ] && [ "$dl" != "$HOME" ] || dl="$HOME/Downloads"
+mem="$dl/.taylor-shots"
+# screen recordings (taylor-record) wait in the same folder, and are kept in Videos
+rec="$mem"
 vids="$(xdg-user-dir VIDEOS 2>/dev/null || true)"
 [ -n "$vids" ] && [ "$vids" != "$HOME" ] || vids="$HOME/Videos"
 vids="$vids/Screen Recordings"
@@ -45,6 +51,7 @@ keep() {
 
 case "$what" in
   where) echo "$dir"; exit 0 ;;
+  where-temp) echo "$mem"; exit 0 ;;      # where they wait until kept or given away (the checks ask)
   where-videos) echo "$vids"; exit 0 ;;    # where kept recordings go (the virtual PC's check asks)
   landed)    # an app that took the drop does not always say so on Wayland; letting go over a window counts as given
     python3 -I - <<'PY'

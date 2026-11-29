@@ -6,7 +6,7 @@ expect record 13
 W=1280; HH=800
 HELPER=$(gzip -9c .github/vm/checks/shots_helper.py | base64 -w0)
 V_DIR='"$(/usr/libexec/taylor-screenshot where-videos)"'
-C_DIR='"$HOME/.cache/taylor-shots"'
+C_DIR='"$(/usr/libexec/taylor-screenshot where-temp)"'
 KEPT="ls $V_DIR/*.mp4 2>/dev/null | wc -l"
 NEWV="ls -t $V_DIR/*.mp4 2>/dev/null | head -1"
 DIMS="ffprobe -v error -select_streams v:0 -show_entries stream=width,height:format=duration -of csv=p=0 \"\$($NEWV)\" | tr '\n' ' '"

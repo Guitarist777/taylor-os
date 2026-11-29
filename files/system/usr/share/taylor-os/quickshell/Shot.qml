@@ -3,7 +3,8 @@
 //   * Drag it into an app (Claude, a message, a folder) and it goes there and is NOT saved to her PC.
 //   * Leave it and it is saved to Pictures/Screenshots when it goes.
 //   * Click it: saved, and it opens.        * The x on it (on hover): thrown away, not saved.
-// Until then the picture lives only in her session's memory folder ($XDG_RUNTIME_DIR/taylor-shots, gone at sign-out;
+// Until then the picture waits in a hidden folder in her Downloads (Downloads/.taylor-shots: the one folder her sandboxed
+// browsers may read, so a drop into Chrome, Edge or Firefox uploads;
 // taylor-screenshot clears anything older than 30 minutes). taylor-screenshot captures, then calls pop(path) here (ipc: "shot pop"); a
 // new screenshot first calls away(), so this picture is kept and never lands in the next one.
 // It never takes the keyboard; it is on the Overlay layer so it shows over a full-screen window too.
@@ -56,7 +57,7 @@ PanelWindow {
         if (how === "keep") run("keep", p);
         else if (how === "open") run("keep", p, " | xargs -r -d '\\n' xdg-open");
         else if (how === "forget") run("forget", p);
-        // "dropped": it went into an app; the file stays in the memory folder for the app to read
+        // "dropped": it went into an app; the file stays in the waiting folder for the app to read
         win.path = ""; win.thumb = ""; win.label = ""; win.grabbed = ""; win.out = false;
         win.outAt = 0; win.fadeU = 0;
         life.stop();
