@@ -17,13 +17,33 @@ TOP=/tmp/hyprbars-build
 OUT=/out
 
 mkdir -p "$TOP" "$OUT"
-dnf5 -y install dnf5-plugins rpm-build
+dnf5 -y install dnf5-plugins rpm-build python3
 dnf5 -y copr enable sdegler/hyprland
 dnf5 -y install hyprland
 echo "hyprbars: building against $(rpm -q hyprland)"
 curl -fsSL --retry 3 -o "$TOP/src.rpm" "$SRC_URL"
 echo "$SRC_SHA256  $TOP/src.rpm" | sha256sum -c -
 rpm -i --define "_topdir $TOP" "$TOP/src.rpm"
+# TAYLOR OS patch (2026-11-29, her ask "drag a window to the top ... it should fill the whole screen"): the plugin swallows
+# the left-button release that ends a title-bar drag, so the desktop's release bind (windows.lua) never learned where she
+# let go and the window was never snapped (VM run 46322262285: the drag and its zone seen, no drop). That one release is
+# let through now; a click on the bar or its buttons is swallowed exactly as before. The build stops if it no longer applies.
+( cd "$TOP/SOURCES"
+  tar xzf v0.57.0.tar.gz
+  f=hyprland-plugins-0.57.0/hyprbars/barDeco.cpp
+  python3 - "$f" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read()
+old = "    if (m_bCancelledDown)\n        info.cancelled = true;\n\n    m_bCancelledDown = false;\n\n    if (m_bDraggingThis) {"
+new = ("    // TAYLOR OS: the release that ends a title-bar drag goes on to Hyprland's binds (the desktop snaps the window there)\n"
+       "    if (m_bCancelledDown && !m_bDraggingThis)\n        info.cancelled = true;\n\n    m_bCancelledDown = false;\n\n    if (m_bDraggingThis) {")
+if s.count(old) != 1:
+    sys.exit("hyprbars: the TAYLOR OS release patch no longer applies")
+open(p, "w").write(s.replace(old, new))
+print("hyprbars: TAYLOR OS release patch applied")
+PY
+  tar czf v0.57.0.tar.gz hyprland-plugins-0.57.0
+  rm -rf hyprland-plugins-0.57.0 )
 dnf5 -y builddep "$TOP/SPECS/hyprland-plugins.spec"
 [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' hyprland-devel)" = "$(rpm -q --qf '%{VERSION}-%{RELEASE}' hyprland)" ] \
   || { echo "hyprbars: hyprland-devel $(rpm -q hyprland-devel) does not match $(rpm -q hyprland)"; exit 1; }
