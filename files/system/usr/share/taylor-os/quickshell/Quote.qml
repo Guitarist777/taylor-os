@@ -22,8 +22,10 @@ PanelWindow {
 
     readonly property var sp: Dial.spot(screen ? screen.width : 1920, screen ? screen.height : 1080)
     readonly property real k: sp.k
-    readonly property real wide: Math.round(170 * k)
-    readonly property real fs: Math.max(14, Math.round(5.6 * k))      // the quote's size (about 21 px on her 1440 screen)
+    readonly property real wide: Math.max(Math.round(170 * k), 460)
+    // the room between here and the minimised-window chips' row (52 high, 14 up, and a gap)
+    readonly property real room: (screen ? screen.height : 1080) - 74 - Math.round(sp.y + 148 * k)
+    readonly property real fs: Math.max(13, Math.round(5.6 * k))      // the quote's size (about 21 px on her 1440 screen)
 
     property var quote: null           // {id, text, author, source, kept}
     property string focusText: ""
@@ -32,13 +34,18 @@ PanelWindow {
     property bool editing: false
 
     anchors { top: true; left: true }
-    margins { left: Math.round(sp.x - wide / 2); top: Math.round(sp.y + 148 * k) }   // below the status (118k) and its quiet line (138k)
+    // below the status (118k) and its quiet line (138k); on a short screen it moves up just enough to stay clear of the
+    // minimised-window chips' row (VM run 46315049671, 1280 x 800: it ran into that row)
+    margins { left: Math.round(sp.x - wide / 2); top: Math.round(Math.min(sp.y + 148 * k, (screen ? screen.height : 1080) - 74 - implicitHeight)) }
     implicitWidth: wide
     implicitHeight: Math.ceil(col.implicitHeight + 8)
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Bottom
-    WlrLayershell.keyboardFocus: editing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    // On demand all the time: Wayland hands a layer the keyboard on the click itself, so switching to it only once she
+    // clicked was too late (VM run 46315049671: the box opened, her letters never arrived). A click on the quote may
+    // take the keyboard from a window; a click on a window gives it back.
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "taylor-quote"
 
     // ---- taylor-quote ----
@@ -95,7 +102,7 @@ PanelWindow {
             visible: win.quote !== null
             text: win.quote ? "“" + win.quote.text + "”" : ""
             wrapMode: Text.WordWrap
-            maximumLineCount: 3
+            maximumLineCount: win.room < 110 ? 2 : 3
             elide: Text.ElideRight
             horizontalAlignment: Text.AlignHCenter
             font.family: win.theme.sans

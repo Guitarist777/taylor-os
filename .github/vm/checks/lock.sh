@@ -8,7 +8,7 @@ LH='s=$(loginctl list-sessions --no-legend | awk '"'"'$3=="tester"{print $1}'"'"
 LQS="pgrep -u tester -f 'quickshell -p /usr/share/taylor-os/lock'"
 LLOG='/run/user/1000/taylor-lock.log'
 STATE='cat /run/user/1000/taylor-lock.state'
-DLOG='timeout 8 quickshell log --pid $(pgrep -u tester -x quickshell | head -1) 2>&1'
+DLOG='timeout 25 quickshell log --pid $(pgrep -u tester -x quickshell | head -1) 2>&1'
 
 vm lock-0 "$WH" \
   "$(ok 'the lock screen is installed' "test -x /usr/libexec/taylor-lock && test -f /usr/share/taylor-os/lock/shell.qml && test -f /usr/share/taylor-os/lock/hyprlock.conf")" \
