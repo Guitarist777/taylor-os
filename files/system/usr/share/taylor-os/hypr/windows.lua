@@ -342,9 +342,57 @@ T.btn_method = "binds"
 local function leftDown() return T.bound_down == true end
 
 T.drag = nil   -- { addr, ax, ay, sw, sh, moving, zone }
+
+-- A maximised window, pulled by its title bar (her ask 2026-11-29, the Windows way: "if i drag a window to the top of
+-- the screen, it should fill the whole screen when i let go"). Hyprland does not move a maximised window, so a pull of
+-- more than 10 px takes it out of maximise at its own size and this follower keeps it under the pointer (about 250
+-- times a second, only while she holds it; no move animation meanwhile). Letting go is the usual drop: the top edge
+-- fills the screen, an edge or corner snaps, anywhere else it floats there.
+local function stopFollow()
+    if T.ftimer then pcall(function() T.ftimer:set_enabled(false) end) end
+    local d = T.drag
+    if d and d.follow then
+        d.follow = false
+        local w = byAddr(d.addr)
+        if w then dsp(hl.dsp.window.set_prop({ window = w, prop = "no_anim", value = "0" })) end
+    end
+end
+local function followTick()
+    local ok, err = pcall(function()
+        local d = T.drag
+        if not (d and d.follow) or not leftDown() then stopFollow(); return end
+        local w = byAddr(d.addr)
+        if not w then stopFollow(); return end
+        local cur = hl.get_cursor_pos() or { x = 0, y = 0 }
+        local fw = xy(w.size)
+        local x, y = math.floor(cur.x - fw * d.rx + 0.5), math.floor(cur.y + 15 + 0.5)   -- the title bar sits just above the window
+        if x ~= d.lx or y ~= d.ly then
+            dsp(hl.dsp.window.move({ window = w, x = x, y = y }))
+            d.lx, d.ly = x, y
+        end
+    end)
+    if not ok then log("follow failed: " .. tostring(err)); stopFollow() end
+end
+local function startFollow(d, w)
+    d.follow = true
+    dsp(hl.dsp.window.set_prop({ window = w, prop = "no_anim", value = "1" }))
+    if not T.ftimer then T.ftimer = hl.timer(followTick, { timeout = 4, type = "repeat" }) end
+    pcall(function() T.ftimer:set_enabled(true) end)
+end
+
 local function dragTick(w, cur)
     local down = leftDown()
     if down and not T.drag then
+        if w and (w.fullscreen or 0) == 1 then
+            -- maximised: only a press on its title bar (just above its top) can pull it out
+            local ax, ay = xy(w.at); local sw = xy(w.size)
+            if cur.x >= ax and cur.x <= ax + sw and cur.y >= ay - 40 and cur.y <= ay + 2 then
+                T.drag = { addr = w.address, maxed = true, cx = cur.x, cy = cur.y, ax = ax, sw = sw, moving = false }
+            else
+                T.drag = { addr = nil }
+            end
+            return
+        end
         if w and w.floating then
             local ax, ay = xy(w.at); local sw, sh = xy(w.size)
             T.drag = { addr = w.address, ax = ax, ay = ay, sw = sw, sh = sh, cx = cur.x, cy = cur.y, moving = false }
@@ -354,6 +402,18 @@ local function dragTick(w, cur)
         return
     end
     local d = T.drag
+    if down and d and d.maxed and not d.moving then
+        if math.abs(cur.x - d.cx) + math.abs(cur.y - d.cy) < 10 then return end
+        local mw = byAddr(d.addr)
+        if not mw then T.drag = { addr = nil }; return end
+        T.want[mw.address] = nil              -- she took it out herself: it is not given back its maximise on focus
+        d.rx = d.sw > 0 and math.max(0.05, math.min(0.95, (d.cx - d.ax) / d.sw)) or 0.5
+        T.unfull(mw)
+        d.moving = true
+        startFollow(d, mw)
+        log("maximised window pulled out by its title bar: " .. tostring(mw.class) .. " at tick " .. tostring(T.n))
+        return
+    end
     if down and d then
         if not w then return end
         if not d.moving and w.address ~= d.addr then
@@ -393,6 +453,7 @@ local function dragTick(w, cur)
         return
     end
     if not down and d then
+        stopFollow()
         T.drag = nil
         if d.moving then
             log("let go at tick " .. tostring(T.n))

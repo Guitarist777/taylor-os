@@ -2,7 +2,7 @@
 # with the dock and clock stepping away and coming back at the edges, a drag to the left edge with the dotted outline,
 # a snapped window dragged away floats again, workspaces slide with the dots following, less motion, the scheme colour.
 . .github/vm/checks/lib.sh
-expect windows 43
+expect windows 45
 QSLOG='timeout 8 quickshell log --pid $(pgrep -u tester -x quickshell | head -1) 2>&1'
 # the helper that reads Hyprland's real state, sent into the virtual PC in one line
 HELPER=$(gzip -9c .github/vm/checks/windows_helper.py | base64 -w0)
@@ -35,6 +35,25 @@ vm windows-files \
   "$(ok 'a click on the dock still works (Files opens)' "hyprctl -j clients | grep -qi dolphin")" \
   "$(ok 'Files opens as a plain maximise inside the dock strip' "python3 /tmp/w.py maxed dolphin")" \
   "python3 /tmp/w.py info" "hyprctl repl 'taylor.state()'"
+# her ask 2026-11-29, the Windows way: a maximised window dragged down by its title bar comes off at its own size and
+# follows the pointer; dragged back to the top it fills the screen again
+vm windows-max-where "python3 /tmp/w.py active F || true"
+r=$(tr -d '\r' < out/windows-max-where.txt | grep -oE 'info: active \([0-9-]+, [0-9-]+, [0-9]+, [0-9]+\)' | grep -oE '[0-9-]+' | tr '\n' ' ')
+read mx my mw mh <<< "$r"
+mbx=$(( ${mx:-0} + ${mw:-1280} / 2 - 80 )); mby=$(( ${my:-40} - 15 ))
+$V drag $mbx $mby $((W/2)) $((HH/2)) $W $HH; sleep 2
+shot windows-0b-max-dragged-down
+vm windows-max-down \
+  "$(ok 'a maximised window dragged down by its title bar comes off at its own size' "python3 /tmp/w.py floating")" \
+  "python3 /tmp/w.py info" "hyprctl repl 'taylor.tail()' | tail -6"
+vm windows-max-where2 "python3 /tmp/w.py active F || true"
+r=$(tr -d '\r' < out/windows-max-where2.txt | grep -oE 'info: active \([0-9-]+, [0-9-]+, [0-9]+, [0-9]+\)' | grep -oE '[0-9-]+' | tr '\n' ' ')
+read mx my mw mh <<< "$r"
+$V drag $(( ${mx:-300} + ${mw:-600} / 2 - 60 )) $(( ${my:-200} - 15 )) $((W/2)) 2 $W $HH; sleep 2
+shot windows-0c-max-back-to-top
+vm windows-max-top \
+  "$(ok '...and dragged back to the top it fills the screen again' "python3 /tmp/w.py active F")" \
+  "python3 /tmp/w.py info" "hyprctl repl 'taylor.tail()' | tail -6"
 $V key meta_l-q; sleep 2
 
 # four windows, one into each quarter with the keys (Windows key + Enter opens a terminal)
