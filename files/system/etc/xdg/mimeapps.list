@@ -1,0 +1,20 @@
+# TAYLOR OS (2026-11-29): her pictures and videos open in her Viewer (taylor-viewer.desktop), not the browser.
+# Her own choices (~/.config/mimeapps.list, "Open with" in Files) still win over these.
+[Default Applications]
+# (Bazzite's own line, kept)
+application/vnd.flatpak.ref=io.github.kolunmi.Bazaar.desktop
+image/png=taylor-viewer.desktop;
+image/jpeg=taylor-viewer.desktop;
+image/webp=taylor-viewer.desktop;
+image/gif=taylor-viewer.desktop;
+image/bmp=taylor-viewer.desktop;
+image/avif=taylor-viewer.desktop;
+image/heic=taylor-viewer.desktop;
+image/tiff=taylor-viewer.desktop;
+image/svg+xml=taylor-viewer.desktop;
+video/mp4=taylor-viewer.desktop;
+video/x-matroska=taylor-viewer.desktop;
+video/webm=taylor-viewer.desktop;
+video/quicktime=taylor-viewer.desktop;
+video/x-m4v=taylor-viewer.desktop;
+video/x-msvideo=taylor-viewer.desktop;

@@ -1,0 +1,36 @@
+# Her Viewer (her ask 2026-11-29: pictures and videos without Chrome): opened the way Files and the screenshot picture
+# open things (xdg-open), it shows the picture, goes through the folder, plays a video, pauses, seeks, and closes.
+. .github/vm/checks/lib.sh
+expect viewer 10
+W=1280; HH=800
+VS='$(pgrep -n -f "quickshell -p /usr/share/taylor-os/viewer" >/dev/null && quickshell ipc --pid $(pgrep -n -f "quickshell -p /usr/share/taylor-os/viewer") call viewer state)'
+WIN="hyprctl -j clients | python3 -c 'import json,sys; c=[c for c in json.load(sys.stdin) if c[\"title\"].endswith(\" — Viewer\")]; print(\"VWIN\", *([c[0][\"at\"][0], c[0][\"at\"][1], c[0][\"size\"][0], c[0][\"size\"][1], c[0][\"title\"]] if c else [\"none\"]))'"
+vwin() { tr -d '\r' < "out/$1.txt" | grep -oE 'VWIN [0-9]+ [0-9]+ [0-9]+ [0-9]+' | tail -1 | cut -d' ' -f2-; }
+
+vm viewer-start \
+  "$WH" \
+  "mkdir -p ~/Pictures/vtest && cd ~/Pictures/vtest && ffmpeg -v error -y -f lavfi -i testsrc2=s=1600x900 -frames:v 1 'one.png' && ffmpeg -v error -y -f lavfi -i smptebars=s=800x600 -frames:v 1 'two.jpg' && ffmpeg -v error -y -f lavfi -i testsrc2=s=1280x720:r=30 -f lavfi -i sine=f=440 -t 8 -pix_fmt yuv420p -c:a aac 'three.mp4' && ls" \
+  "$(ok 'pictures open in her Viewer by default' "xdg-mime query default image/png | grep -qx taylor-viewer.desktop")" \
+  "$(ok 'videos open in her Viewer by default' "xdg-mime query default video/mp4 | grep -qx taylor-viewer.desktop")" \
+  "(setsid xdg-open ~/Pictures/vtest/one.png >/dev/null 2>&1 &); sleep 5" \
+  "$(ok 'a picture opens in the Viewer window, not the browser' "$WIN | grep -q 'one.png' && ! pgrep -f chrome >/dev/null")" \
+  "$WIN" "echo $VS"
+s=$(screen viewer-start); [ -n "$s" ] && { W=${s% *}; HH=${s#* }; }
+shot viewer-1-picture
+read X Y VW VH < <(vwin viewer-start)
+$V move $((X + VW / 2)) $((Y + VH / 2)) $W $HH; sleep 0.5
+$V click $((X + VW - 16 - 22)) $((Y + (VH - 52) / 2)) $W $HH; sleep 1.5
+vm viewer-next "$(ok 'the arrow at the side goes to the next one in the folder' "echo $VS | grep -q 'file=three.mp4'")" "echo $VS"
+sleep 2
+shot viewer-2-video
+vm viewer-play "$(ok 'a video plays by itself' "echo $VS | grep -q 'playing=true' && echo $VS | grep -qE 'pos=[1-9]'")" "echo $VS"
+$V click $((X + VW / 2)) $((Y + (VH - 52) / 2)) $W $HH; sleep 1
+vm viewer-pause "$(ok 'a click on the video pauses it' "echo $VS | grep -q 'playing=false'")" "echo $VS"
+$V key spc; sleep 1.5
+vm viewer-space "$(ok 'Space plays it again' "echo $VS | grep -q 'playing=true'")" "echo $VS"
+$V key right; sleep 0.8
+vm viewer-seek "$(ok 'Right goes 5 s on' "echo $VS | grep -qE 'pos=[5-8][0-9]{3} '")" "echo $VS"
+$V key esc; sleep 1.5
+vm viewer-close "$(ok 'Esc closes the Viewer' "$WIN | grep -q 'VWIN none'")" \
+  "$(ok 'the Viewer logged no QML errors' "! grep -rhsE 'viewer/shell.qml.*(Error|TypeError|ReferenceError)' /run/user/\$(id -u)/quickshell/ 2>/dev/null | grep -q .")" \
+  "$WIN"

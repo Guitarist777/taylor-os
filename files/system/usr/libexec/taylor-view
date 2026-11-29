@@ -1,0 +1,11 @@
+#!/bin/sh
+# TAYLOR OS Viewer (her ask 2026-11-29): opens a picture or a video in its own window (/usr/share/taylor-os/viewer).
+# It is the default app for pictures and videos (taylor-viewer.desktop, /etc/xdg/mimeapps.list). Takes a path or a
+# file:// address.
+f="${1:-}"
+[ -n "$f" ] || { echo "usage: taylor-view FILE" >&2; exit 2; }
+case "$f" in
+    file://*) f=$(python3 -I -c 'import sys, urllib.parse; print(urllib.parse.unquote(urllib.parse.urlparse(sys.argv[1]).path))' "$f") ;;
+esac
+f=$(realpath -- "$f" 2>/dev/null) || { echo "taylor-view: no such file" >&2; exit 1; }
+TAYLOR_VIEW_FILE="$f" exec quickshell -p /usr/share/taylor-os/viewer

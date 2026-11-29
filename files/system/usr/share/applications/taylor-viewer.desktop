@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Viewer
+GenericName=Pictures and videos
+Comment=Your pictures and videos in their own window
+Exec=/usr/libexec/taylor-view %f
+Icon=multimedia-photo-viewer
+Categories=Graphics;Viewer;AudioVideo;Player;
+MimeType=image/png;image/jpeg;image/webp;image/gif;image/bmp;image/avif;image/heic;image/tiff;image/svg+xml;video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-m4v;video/x-msvideo;
+NoDisplay=true
+Terminal=false

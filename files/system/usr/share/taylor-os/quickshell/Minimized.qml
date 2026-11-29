@@ -22,7 +22,10 @@ Scope {
     readonly property real chipH: 52
     readonly property real chipMax: 240
 
-    function appOf(t) { return (t.wayland && t.wayland.appId) || (t.lastIpcObject && t.lastIpcObject["class"]) || ""; }
+    function appOf(t) {
+        if (/ \u2014 Viewer$/.test(t.title || "")) return "taylor-viewer";      // her Viewer (a quickshell window; its title says so)
+        return (t.wayland && t.wayland.appId) || (t.lastIpcObject && t.lastIpcObject["class"]) || "";
+    }
     function titleOf(t) {
         const e = DesktopEntries.heuristicLookup(appOf(t));
         return t.title || (t.wayland && t.wayland.title) || (e ? e.name : appOf(t)) || "Window";

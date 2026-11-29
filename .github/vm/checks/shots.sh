@@ -113,7 +113,7 @@ $V click $((SX + SW / 2)) $((SY + SHH / 2)) $W $HH; sleep 4
 shot shots-5-opened
 vm shots-click \
   "$(ok 'a click on the little picture saves it straight away' "$LAYER | grep -q none && [ \$($SAVED) = 5 ]")" \
-  "$(ok '...and opens it' "pgrep -af 'Pictures/Screenshots/Screenshot 20' | grep -v pgrep")" \
+  "$(ok '...and opens it in her Viewer' "hyprctl clients | grep -qE 'title: Screenshot 20.* — Viewer'")" \
   "hyprctl clients | grep -E 'class|title'" "pgrep -af Screenshot" "$QSLOG"
 $V key meta_l-q; sleep 1
 vm shots-end "pkill -f 'quickshell -p /tmp/droptest'; true"
