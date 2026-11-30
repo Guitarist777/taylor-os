@@ -15,6 +15,7 @@ WlSessionLockSurface {
     signal keyEnter()
     signal keyEscape()
     signal keyNote(string s)
+    signal moved()
     color: "#0B0D0C"
 
     LockScene {
@@ -29,5 +30,6 @@ WlSessionLockSurface {
         onKeyEnter: surf.keyEnter()
         onKeyEscape: surf.keyEscape()
         onKeyNote: (s) => surf.keyNote(s)
+        onMoved: surf.moved()
     }
 }

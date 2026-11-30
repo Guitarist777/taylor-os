@@ -14,6 +14,7 @@ PanelWindow {
     signal keyEnter()
     signal keyEscape()
     signal keyNote(string s)
+    signal moved()
     anchors { top: true; bottom: true; left: true; right: true }
     color: "#0B0D0C"
     exclusionMode: ExclusionMode.Ignore
@@ -33,5 +34,6 @@ PanelWindow {
         onKeyEnter: win.keyEnter()
         onKeyEscape: win.keyEscape()
         onKeyNote: (s) => win.keyNote(s)
+        onMoved: win.moved()
     }
 }

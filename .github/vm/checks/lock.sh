@@ -1,7 +1,7 @@
 # Phases 6 and 7 (her build brief): the lock screen and unlock, the backup lock screen if hers dies, the timeout to
 # lock (and its cancel), and the goodnight before the PC powers off. Run LAST: the shutdown check turns the PC off.
 . .github/vm/checks/lib.sh
-expect lock 35
+expect lock 39
 
 # her login session's LockedHint (yes / no), the lock screen's process, and its log
 LH='s=$(loginctl list-sessions --no-legend | awk '"'"'$3=="tester"{print $1}'"'"' | while read s; do [ "$(loginctl show-session $s -p Seat --value)" = seat0 ] && echo $s; done | head -1); loginctl show-session $s -p LockedHint --value'
@@ -95,8 +95,29 @@ vm lock-5t \
   "$(ok 'and her desktop is still told to arrive' "[ \$($DLOG | grep -c 'unlocked (lock screen)') -ge 3 ]")" \
   "rm -f /run/user/1000/taylor-lock.test-stall; grep -v qmlscanner $LLOG | tail -6"
 
-# ---- the timeout: dimming, STILL THERE?, the glide, and moving the mouse brings everything back ----
+# ---- her rest (2026-11-30): left alone, the lock fades to her held word at 30 a second; the mouse brings it back ----
 SET='~/.config/taylor-os/settings.json'
+vm lock-r0 "python3 -c 'import json,os; p=os.path.expanduser(\"~/.config/taylor-os/settings.json\"); d=json.load(open(p)); d[\"lockRestSeconds\"]=8; json.dump(d,open(p,\"w\"),indent=4)'"
+$V key meta_l-l
+sleep 16
+shot lock-r1-rest
+vm lock-r1 \
+  "$(ok 'left alone, the lock screen rests on her word' "grep -q 'rest word ready' $LLOG && grep -q 'resting (left alone 8 s)' $LLOG && $LQS >/dev/null && [ \"\$($LH)\" = yes ]")" \
+  "$(ok 'the rest logged no QML errors' "! grep -qiE 'ReferenceError|TypeError|is not defined|error:' $LLOG")" \
+  "grep -v qmlscanner $LLOG | tail -6"
+$V move 260 260 "$SW" "$SH"; sleep 0.2; $V move 420 380 "$SW" "$SH"
+sleep 1.5
+shot lock-r2-awake
+vm lock-r2 "$(ok 'moving the mouse brings the lock screen back from the rest' "grep -q 'awake from the rest' $LLOG")"
+$V type 'taylortest'
+sleep 0.5
+$V type '\n'
+sleep 9
+vm lock-r3 \
+  "$(ok 'her password unlocks after the rest' "[ \"\$($LH)\" = no ] && ! $LQS >/dev/null")" \
+  "python3 -c 'import json,os; p=os.path.expanduser(\"~/.config/taylor-os/settings.json\"); d=json.load(open(p)); d.pop(\"lockRestSeconds\",None); json.dump(d,open(p,\"w\"),indent=4)'"
+
+# ---- the timeout: dimming, STILL THERE?, the glide, and moving the mouse brings everything back ----
 vm lock-6 \
   "WAYLAND_DISPLAY=\$(ls /run/user/1000 | grep -E '^wayland-[0-9]+\$' | head -1) setsid -f kitty >/dev/null 2>&1; sleep 4" \
   "sed -i -E 's/\"idleMinutes\": *[0-9.]+/\"idleMinutes\": 0.25/; s/\"waitMinutes\": *[0-9.]+/\"waitMinutes\": 0.2/' $SET; grep -E 'idle|wait' $SET" \

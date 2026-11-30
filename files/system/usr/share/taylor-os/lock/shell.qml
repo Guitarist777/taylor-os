@@ -101,6 +101,7 @@ ShellRoot {
                 onKeyEnter: root.submit()
                 onKeyEscape: root.clear()
                 onKeyNote: (s) => root.each((x) => x.note(s))
+                onMoved: root.each((x) => x.poke())
                 Component.onCompleted: { root.surfaces = root.surfaces.filter((x) => root.alive(x)).concat([ls.scene]); }
                 Component.onDestruction: root.forget(ls.scene)
             }
@@ -121,6 +122,7 @@ ShellRoot {
                 onKeyEnter: root.submit()
                 onKeyEscape: root.clear()
                 onKeyNote: (s) => root.each((x) => x.note(s))
+                onMoved: root.each((x) => x.poke())
                 Component.onCompleted: root.surfaces.push(scene)
             }
         }

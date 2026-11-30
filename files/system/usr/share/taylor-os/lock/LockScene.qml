@@ -23,6 +23,44 @@ Item {
     signal keyEnter()
     signal keyEscape()
     signal keyNote(string s)     // Caps Lock / Num Lock, for the hint on the main screen's dial
+    signal moved()               // the pointer moved on this screen (shell.qml wakes every screen)
+
+    // Her rest (2026-11-30, RestWord.qml): left alone this long, the lock fades to her held word at 30 a second and
+    // the full scene underneath stops drawing; any key or pointer movement brings the scene back at full speed.
+    readonly property real restAfterS: {
+        const v = parseFloat(Quickshell.env("TAYLOR_LOCK_REST_S") || "");
+        return isNaN(v) ? 120 : v;
+    }
+    property double inputMs: Date.now()
+    property double restAt: -1        // when the rest began to fade in (-1: not resting)
+    property double wakeAt: -1        // when it began to fade out again
+    property real wakeFrom: 0
+    property real restU: 0            // how much of the screen the rest covers, 0..1
+    readonly property bool restFull: restU >= 1 && wakeAt < 0
+    function poke() {
+        inputMs = Date.now();
+        if (restAt >= 0 && wakeAt < 0) { wakeAt = Date.now(); wakeFrom = restU; console.info("taylor-lock: awake from the rest"); }
+    }
+    function restTick() {
+        if (restAt < 0) return;
+        if (wakeAt < 0) { restU = sm((Date.now() - restAt) / 1500); return; }
+        restU = wakeFrom * (1 - sm((Date.now() - wakeAt) / 400));
+        if (restU <= 0.001) { restU = 0; restAt = -1; wakeAt = -1; }
+    }
+    Timer {
+        interval: 1000
+        repeat: true
+        running: sc.started && sc.restAfterS > 0 && sc.restAt < 0
+        onTriggered: {
+            const idle = Date.now() - sc.inputMs;
+            if (idle > Math.max(0, sc.restAfterS - 6) * 1000) rest.warm = true;    // ready by the time it is needed
+            if (idle < sc.restAfterS * 1000 || sc.fade > 0 || !rest.ready) return;
+            if (sc.mode === "burst" && sc.primary && sc.bt < 6) return;            // her timeout's burst plays out first
+            if (Eng.mode !== "idle") return;                                      // a password being checked, a shake
+            sc.restAt = Date.now();
+            console.info("taylor-lock: resting (left alone " + sc.restAfterS + " s)");
+        }
+    }
 
     property bool started: false
     property double startedMs: 0
@@ -65,14 +103,14 @@ Item {
 
     // a key during the burst: straight to the lock screen (no dark cover; the burst itself carries on above)
     function ready() { if (mode === "burst" && Eng.tb < 6.8) Eng.tb = 6.8; }
-    function letter() { if (!primary) return; ready(); Eng.addChar(); }
-    function erase(left) { if (primary) Eng.delChar(left); }
-    function clearAll() { if (primary) Eng.clearAll(); }
-    function emptyEnter() { if (!primary) return; ready(); Eng.emptyEnter(); }
-    function waiting() { if (primary) Eng.waiting(); }
-    function accepted() { if (primary) Eng.accepted(); }
-    function rejected() { if (primary) Eng.rejected(); }
-    function note(s) { if (primary) Eng.keyNote(s); }
+    function letter() { poke(); if (!primary) return; ready(); Eng.addChar(); }
+    function erase(left) { poke(); if (primary) Eng.delChar(left); }
+    function clearAll() { poke(); if (primary) Eng.clearAll(); }
+    function emptyEnter() { poke(); if (!primary) return; ready(); Eng.emptyEnter(); }
+    function waiting() { poke(); if (primary) Eng.waiting(); }
+    function accepted() { poke(); if (primary) Eng.accepted(); }
+    function rejected() { poke(); if (primary) Eng.rejected(); }
+    function note(s) { poke(); if (primary) Eng.keyNote(s); }
     function welcomeFor() { return Eng.welcomeFor(); }
 
     FontLoader {
@@ -130,6 +168,7 @@ Item {
     Canvas {
         id: art
         anchors.fill: parent
+        visible: sc.restU < 1
         renderStrategy: Canvas.Cooperative
         onPaint: {
             if (!sc.started) return;
@@ -140,9 +179,34 @@ Item {
         }
     }
 
+    RestWord {
+        id: rest
+        anchors.fill: parent
+        opacity: sc.restU
+        visible: sc.restU > 0
+        running: sc.restU > 0
+        font: manrope.status === FontLoader.Ready ? manrope.name : ""
+    }
+
+    // while the pointer moves on this screen (not a click: the lock takes keys only)
+    MouseArea {
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.NoButton
+        property real lx: -1
+        property real ly: -1
+        onPositionChanged: (m) => {
+            const far = lx < 0 || Math.abs(m.x - lx) > 3 || Math.abs(m.y - ly) > 3;
+            lx = m.x; ly = m.y;
+            if (far) { sc.poke(); sc.moved(); }
+        }
+    }
+
     FrameAnimation {
-        running: sc.started
+        running: sc.started && !sc.restFull
         onTriggered: {
+            sc.restTick();
+            if (sc.restFull) return;
             const dt = Math.min(0.033, Math.max(0, frameTime));
             if (sc.mode === "burst" && sc.primary && sc.bt < 0) {
                 sc.bt += dt;          // the swollen dial waits; the scene's clock waits with it

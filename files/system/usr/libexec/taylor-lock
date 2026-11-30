@@ -50,7 +50,11 @@ if ! flock -n 9; then log "$mode: already locked"; exit 0; fi
 
 echo locking > "$state"
 log "$mode: her lock screen"
-TAYLOR_LOCK_MODE="$mode" quickshell -p /usr/share/taylor-os/lock > "$run/taylor-lock.log" 2>&1 9>&- &
+# how long the lock is left alone before it rests on her word (2026-11-30; 120 s unless settings.json says
+# "lockRestSeconds", which the virtual PC's check sets short)
+f="${XDG_CONFIG_HOME:-$HOME/.config}/taylor-os/settings.json"
+rest=$(grep -oE '"lockRestSeconds": *[0-9]+' "$f" 2>/dev/null | grep -oE '[0-9]+$' | head -1)
+TAYLOR_LOCK_REST_S="${rest:-120}" TAYLOR_LOCK_MODE="$mode" quickshell -p /usr/share/taylor-os/lock > "$run/taylor-lock.log" 2>&1 9>&- &
 qs=$!
 echo "$qs" > "$run/taylor-lock.pid"
 wait "$qs"
