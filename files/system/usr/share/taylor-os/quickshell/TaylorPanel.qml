@@ -197,15 +197,15 @@ Scope {
     }
     // a Home card that asks her something with its own taps ("Does she get you better?": Yes / Not yet / Turn it off),
     // answered right here as on her page
-    readonly property var card: day && day.needs && day.needs.card ? day.needs.card : null
+    readonly property var qcard: day && day.needs && day.needs.card ? day.needs.card : null   // (not "card": the panel's box has that id)
     property string cardBusy: ""
     property string cardMsg: ""
     function cardTap(i) {
-        if (!card || cardBusy || i < 0 || i >= card.acts.length) return;
-        cardBusy = card.acts[i];
+        if (!qcard || cardBusy || i < 0 || i >= qcard.acts.length) return;
+        cardBusy = qcard.acts[i];
         cardMsg = "";
-        link.write(JSON.stringify({ op: "card", endpoint: card.endpoint, act: card.acts[i] }) + "\n");
-        console.info("taylor-panel: card " + card.kind + " " + card.acts[i]);
+        link.write(JSON.stringify({ op: "card", endpoint: qcard.endpoint, act: qcard.acts[i] }) + "\n");
+        console.info("taylor-panel: card " + qcard.kind + " " + qcard.acts[i]);
     }
     function gotCard(j) {
         cardBusy = "";
@@ -539,15 +539,15 @@ Scope {
                                 width: parent.width - 90 * ty.s - openBtn.width; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                                 text: ty.day && ty.day.needs ? ty.day.needs.text : ""; font.family: ty.theme.sans; font.pixelSize: 13 * ty.s; color: ty.theme.text; lineHeight: 1.15
                             }
-                            TyButton { id: openBtn; visible: !ty.card; placeName: "needsshow"; anchors.verticalCenter: parent.verticalCenter; s: ty.s; theme: ty.theme; label: ty.topicItems.length ? "Show" : "Open"; onHit: ty.openTopics() }
+                            TyButton { id: openBtn; visible: !ty.qcard; placeName: "needsshow"; anchors.verticalCenter: parent.verticalCenter; s: ty.s; theme: ty.theme; label: ty.topicItems.length ? "Show" : "Open"; onHit: ty.openTopics() }
                         }
                         // the card's own taps, under its question
                         Row {
                             id: cardRow
-                            visible: needsRow.visible && !!ty.card
+                            visible: needsRow.visible && !!ty.qcard
                             spacing: 8 * ty.s
                             Repeater {
-                                model: ty.card ? ty.card.taps : []
+                                model: ty.qcard ? ty.qcard.taps : []
                                 TyButton {
                                     required property var modelData
                                     required property int index

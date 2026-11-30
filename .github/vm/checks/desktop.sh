@@ -50,7 +50,10 @@ vm desktop-taskman \
   "$(ok 'Ctrl + Shift + Esc opens the Task Manager' "hyprctl -j clients | grep -qiE 'systemmonitor|System Monitor'")" \
   "hyprctl -j clients | grep -E '\"(class|title)\"' | head -6; pkill -u tester -f plasma-systemmonitor; sleep 1"
 # Windows' everyday keys: Alt + F4 closes the window she is in; Windows key + S searches, + I Settings, + . emoji
-vm desktop-f4 "hyprctl eval 'hl.exec_cmd(\"kitty --class f4test\")'; sleep 4; hyprctl -j clients | grep -c f4test"
+vm desktop-f4 "hyprctl eval 'hl.exec_cmd(\"kitty --class f4test\")'; sleep 4; hyprctl -j clients | python3 -c 'import json,sys; c=[c for c in json.load(sys.stdin) if c[\"class\"]==\"f4test\"]; print(\"F4AT\", c[0][\"at\"][0]+c[0][\"size\"][0]//2, c[0][\"at\"][1]+c[0][\"size\"][1]//2) if c else print(\"none\")'"
+read FX FY < <(tr -d '\r' < out/desktop-f4.txt | grep -oE 'F4AT [0-9]+ [0-9]+' | tail -1 | cut -d' ' -f2-)
+read DW DH <<< "$(screen desktop)"
+[ -n "$FX" ] && $V click "$FX" "$FY" "${DW:-1280}" "${DH:-800}"; sleep 1      # she is in it (a click), as she would be
 $V key alt-f4; sleep 2
 vm desktop-f4-gone "$(ok 'Alt + F4 closes the window she is in' "! hyprctl -j clients | grep -q f4test")"
 $V key meta_l-s; sleep 1.5
@@ -59,5 +62,5 @@ $V key esc; sleep 1
 $V key meta_l-i; sleep 3
 vm desktop-win-i "$(ok 'Windows key + I opens Settings' "hyprctl clients | grep -q 'title: Settings'")" "\$Q call settings close; sleep 1"
 $V key meta_l-dot; sleep 2
-vm desktop-emoji "$(ok 'Windows key + . opens the emoji picker' "pgrep -u tester -x fuzzel >/dev/null && hyprctl layers | grep -qi fuzzel")" "hyprctl layers | grep -i namespace | head -12"
+vm desktop-emoji "$(ok 'Windows key + . opens the emoji picker' "pgrep -u tester -x fuzzel >/dev/null && hyprctl layers | grep -q 'namespace: launcher'")" "hyprctl layers | grep -i namespace | head -12"
 $V key esc; sleep 1
