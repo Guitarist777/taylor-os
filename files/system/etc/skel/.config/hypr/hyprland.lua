@@ -176,6 +176,8 @@ pcall(function()
         bar_height = 30, bar_padding = 10, bar_button_padding = 8, bar_buttons_alignment = "right",
         bar_color = "rgba(141917ff)", ["col.text"] = "rgba(c8cccaff)", bar_text_size = 11, bar_text_font = "Manrope",
         bar_text_align = "left", bar_part_of_window = true, bar_precedence_over_border = true,
+        -- a double click on the bar fills the screen and a second puts it back, as on Windows and a Mac (2026-11-30)
+        on_double_click = [[hyprctl eval 'if taylor and taylor.squareActive then taylor.squareActive() end']],
     } } })
     local hb = hl.plugin.hyprbars
     -- right to left: close, full screen, minimise

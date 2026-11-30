@@ -161,6 +161,17 @@ def click(x, y, width, height):
         time.sleep(0.15)
 
 
+def dclick(x, y, width, height):
+    """Double-click at screen pixel (x, y): two left clicks 0.1 s apart (well inside a double click's time)."""
+    move(x, y, width, height)
+    time.sleep(0.4)
+    for _ in range(2):
+        for down in (True, False):
+            qmp("input-send-event", {"events": [{"type": "btn", "data": {"down": down, "button": "left"}}]})
+            time.sleep(0.05)
+        time.sleep(0.05)
+
+
 def _abs(x, y, width, height):
     return [{"type": "abs", "data": {"axis": "x", "value": round(x * 32767 / (width - 1))}},
             {"type": "abs", "data": {"axis": "y", "value": round(y * 32767 / (height - 1))}}]
@@ -214,6 +225,8 @@ if __name__ == "__main__":
         hold(a[1], a[2], float(a[3]))
     elif a[0] == "click":
         click(int(a[1]), int(a[2]), int(a[3]), int(a[4]))
+    elif a[0] == "dclick":
+        dclick(int(a[1]), int(a[2]), int(a[3]), int(a[4]))
     elif a[0] == "move":
         move(int(a[1]), int(a[2]), int(a[3]), int(a[4]))
     elif a[0] == "drag":

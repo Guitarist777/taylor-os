@@ -2,7 +2,7 @@
 # with the dock and clock stepping away and coming back at the edges, a drag to the left edge with the dotted outline,
 # a snapped window dragged away floats again, workspaces slide with the dots following, less motion, the scheme colour.
 . .github/vm/checks/lib.sh
-expect windows 45
+expect windows 47
 QSLOG='timeout 8 quickshell log --pid $(pgrep -u tester -x quickshell | head -1) 2>&1'
 # the helper that reads Hyprland's real state, sent into the virtual PC in one line
 HELPER=$(gzip -9c .github/vm/checks/windows_helper.py | base64 -w0)
@@ -232,6 +232,13 @@ read CX SX MX BY < <(tr -d '\r' < out/windows-btn-full.txt | grep -oE 'BTN [0-9]
 $V click "$SX" "$BY" "$W" "$HH"; sleep 2
 vm windows-btn-back "$(ok '...and a second click puts it back to its own size' "$WSOF | grep -qE '^1 0'")" "$WSOF; $BTN"
 read CX SX MX BY < <(tr -d '\r' < out/windows-btn-back.txt | grep -oE 'BTN [0-9]+ [0-9]+ [0-9]+ [0-9]+' | tail -1 | cut -d' ' -f2-)
+# a double click on the title bar fills the screen and a second puts it back, as on Windows and a Mac (2026-11-30)
+$V dclick "$((MX - 120))" "$BY" "$W" "$HH"; sleep 2
+vm windows-dbl "$(ok 'a double click on the title bar fills the screen' "$WSOF | grep -qE '^1 1'")" "$WSOF; $BTN"
+read DX DS DM DY < <(tr -d '\r' < out/windows-dbl.txt | grep -oE 'BTN [0-9]+ [0-9]+ [0-9]+ [0-9]+' | tail -1 | cut -d' ' -f2-)
+$V dclick "$(( ${DM:-$MX} - 120 ))" "${DY:-$BY}" "$W" "$HH"; sleep 2
+vm windows-dbl-back "$(ok '...and a second double click puts it back' "$WSOF | grep -qE '^1 0'")" "$WSOF; $BTN"
+read CX SX MX BY < <(tr -d '\r' < out/windows-dbl-back.txt | grep -oE 'BTN [0-9]+ [0-9]+ [0-9]+ [0-9]+' | tail -1 | cut -d' ' -f2-)
 $V click "$CX" "$BY" "$W" "$HH"; sleep 2
 vm windows-btn-close "$(ok 'the close button closes the window' "$WSOF | grep -q '^none'")" "$WSOF; hyprctl repl 'taylor.tail()' | grep -iE 'minim|square|bar' | tail -6"
 
