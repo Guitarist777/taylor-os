@@ -151,6 +151,11 @@ ShellRoot {
     // screen, with a new connection to greetd: it skips the opening and asks for her password once more. Her password is
     // never kept for it.
     readonly property bool reconnected: Quickshell.env("TAYLOR_GREETER_RECONNECT") === "1"
+    // Once her opening has played (20 s in), a screen that comes back (her monitor waking from sleep at the login
+    // screen: it leaves and comes back as a new screen) starts at the hand-off, not the whole opening again (her PC,
+    // 2026-11-30 03:04: the opening replayed on waking, at 11 frames a second while the screen was still waking).
+    property bool openingDone: false
+    Timer { interval: 20000; running: true; onTriggered: { root.openingDone = true; } }
     Timer {
         id: answerWatch
         interval: 8000
@@ -290,7 +295,7 @@ ShellRoot {
                 who: root.who
                 fade: root.fade
                 still: root.motion.still
-                full: root.motion.full && !root.reconnected   // a fresh scene after a lost sign-in starts at the hand-off
+                full: root.motion.full && !root.reconnected && !root.openingDone   // a fresh scene after a lost sign-in, or a screen back from sleep, starts at the hand-off
                 onKeyTyped: (text) => root.typed(text)
                 onKeyErase: root.erase()
                 onKeyEnter: root.submit()

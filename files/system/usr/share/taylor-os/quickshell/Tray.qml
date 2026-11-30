@@ -26,7 +26,8 @@ PanelWindow {
         command: ["sh", "-c", "timeout 5 bluetoothctl show 2>/dev/null | grep -E '^Controller|Powered:'"]
         stdout: StdioCollector { onStreamFinished: { const t = this.text; win.btHere = /Controller/.test(t); win.btOn = /Powered: yes/.test(t); } }
     }
-    Timer { interval: 10000; repeat: true; running: true; triggeredOnStart: true; onTriggered: btRead.running = true }
+    // every 10 s on a PC with Bluetooth; once a minute where there is none (the check costs nothing to skip)
+    Timer { interval: win.btHere ? 10000 : 60000; repeat: true; running: true; triggeredOnStart: true; onTriggered: btRead.running = true }
     Process {
         id: netRead
         command: ["sh", "-c", "nmcli -t -f TYPE,STATE device 2>/dev/null; echo ---; nmcli -t -f IN-USE,SIGNAL device wifi list --rescan no 2>/dev/null"]
