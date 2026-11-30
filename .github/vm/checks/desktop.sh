@@ -1,7 +1,7 @@
 # The desktop in general (the foundation, 2026-11-21): her pieces are on the main screen, her settings file is made,
 # Hyprland has no settings errors, and a colour scheme picked in her settings recolours the desktop at once.
 . .github/vm/checks/lib.sh
-expect desktop 11
+expect desktop 14
 QSLOG='timeout 8 quickshell log --pid $(pgrep -u tester -x quickshell | head -1) 2>&1'
 vm desktop \
   "$(ok 'Hyprland reports no settings errors' "hyprctl -j configerrors | tr -d ' \t\n' | grep -qxE '\[(\"\")?\]'")" \
@@ -36,3 +36,16 @@ vm desktop-login-gap \
 vm desktop-refresh \
   "$(ok 'her desktop and login screen ask for the highest refresh rate' "grep -qE 'mode *= *.highrr.' ~/.config/hypr/hyprland.lua && grep -qE 'mode *= *.highrr.' /usr/share/taylor-os/greeter/hyprland.lua")" \
   "hyprctl monitors | grep -E 'Monitor|@'"
+
+# ---- the walkthrough of 2026-11-30 ("is there a Windows or Mac feature missing?") ----
+# what she copied stays copied after the app closes (a test copy from a stand-in app that then quits)
+W='export WAYLAND_DISPLAY=$(cd /run/user/1000 && ls wayland-? 2>/dev/null | head -1)'
+vm desktop-clip \
+  "$(ok 'the clipboard keeper is running (once)' "[ \$(pgrep -u tester -fc '^wl-paste --type text --watch /usr/libexec/taylor-clip-keep seen') -eq 1 ]")" \
+  "$W; (wl-copy --foreground 'made-up copied text' & echo \$! > /tmp/cp.pid); sleep 1.5; wl-paste -n; kill \$(cat /tmp/cp.pid); sleep 2; echo \"after: \$(wl-paste -n)\"" \
+  "$(ok 'copied text stays copied after the app it came from closes' "$W; [ \"\$(wl-paste -n)\" = 'made-up copied text' ]")"
+# Ctrl + Shift + Esc: the Task Manager, as on Windows
+$V key ctrl-shift-esc; sleep 6
+vm desktop-taskman \
+  "$(ok 'Ctrl + Shift + Esc opens the Task Manager' "hyprctl -j clients | grep -qiE 'systemmonitor|System Monitor'")" \
+  "hyprctl -j clients | grep -E '\"(class|title)\"' | head -6; pkill -u tester -f plasma-systemmonitor; sleep 1"

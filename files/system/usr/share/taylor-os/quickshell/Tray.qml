@@ -18,6 +18,15 @@ PanelWindow {
     // How she is connected (2026-11-23: the icon was always Wi-Fi, but her PC is on a cable): a cable wins over Wi-Fi,
     // Wi-Fi shows its signal in four steps, nothing connected shows offline. NetworkManager is asked every 5 seconds.
     property string netIcon: "network-wired-activated"
+    // Bluetooth: is there a controller, and is it on (asked every 10 seconds)
+    property bool btHere: false
+    property bool btOn: false
+    Process {
+        id: btRead
+        command: ["sh", "-c", "timeout 5 bluetoothctl show 2>/dev/null | grep -E '^Controller|Powered:'"]
+        stdout: StdioCollector { onStreamFinished: { const t = this.text; win.btHere = /Controller/.test(t); win.btOn = /Powered: yes/.test(t); } }
+    }
+    Timer { interval: 10000; repeat: true; running: true; triggeredOnStart: true; onTriggered: btRead.running = true }
     Process {
         id: netRead
         command: ["sh", "-c", "nmcli -t -f TYPE,STATE device 2>/dev/null; echo ---; nmcli -t -f IN-USE,SIGNAL device wifi list --rescan no 2>/dev/null"]
@@ -96,6 +105,17 @@ PanelWindow {
                 width: 18; height: 18; sourceSize: Qt.size(36, 36)
                 source: Quickshell.iconPath(win.netIcon, "network-wired")   // her icon set; follows how she is connected (netRead)
                 MouseArea { anchors.fill: parent; onClicked: Quickshell.execDetached(["systemsettings", "kcm_networkmanagement"]) }
+            }
+            // Bluetooth (2026-11-30, the walkthrough "what would Windows or a Mac have here"): one click to pair and connect,
+            // as on both; it opens the Bluetooth settings (KDE's, already in the image). Only when the PC has Bluetooth.
+            Image {
+                id: btIcon
+                visible: win.btHere
+                anchors.verticalCenter: parent.verticalCenter
+                width: 18; height: 18; sourceSize: Qt.size(36, 36)
+                source: Quickshell.iconPath(win.btOn ? "bluetooth-active" : "bluetooth-disabled", "bluetooth")
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    onClicked: { console.info("taylor-tray: Bluetooth settings"); Quickshell.execDetached(["systemsettings", "kcm_bluetooth"]); } }
             }
             Image {
                 anchors.verticalCenter: parent.verticalCenter

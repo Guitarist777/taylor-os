@@ -762,6 +762,14 @@ hl.bind("ALT + Sys_Req",       function() shot("window") end)
 pcall(hl.unbind, mod .. " + SHIFT + R")
 hl.bind(mod .. " + SHIFT + R", function() hl.dispatch(hl.dsp.exec_cmd("/usr/libexec/taylor-record toggle")) end)
 
+-- The walkthrough of 2026-11-30 ("is there a Windows or Mac feature missing?"):
+-- Ctrl + Shift + Esc opens the Task Manager, as on Windows (KDE's System Monitor, already in the image).
+pcall(hl.unbind, "CTRL + SHIFT + Escape")
+hl.bind("CTRL + SHIFT + Escape", function() hl.dispatch(hl.dsp.exec_cmd("plasma-systemmonitor")) end)
+-- What she copied stays copied after the app it came from closes, as on Windows and a Mac (Wayland drops it with the
+-- app). /usr/libexec/taylor-clip-keep runs once (a lock), so reloading this file starts nothing twice.
+hl.dispatch(hl.dsp.exec_cmd("/usr/libexec/taylor-clip-keep start"))
+
 -- her screen (Settings > Display: refresh rate, scale, HDR, variable refresh rate; 2026-11-25)
 local displayOk, displayErr = pcall(dofile, "/usr/share/taylor-os/hypr/display.lua")
 if not displayOk then log("display.lua: " .. tostring(displayErr)) end

@@ -1,0 +1,25 @@
+#!/bin/sh
+# What she copied stays copied (2026-11-30, the walkthrough: "is there a Windows or Mac feature missing?"). On Wayland
+# the copied text lives in the app it came from, so closing that app empties the clipboard; Windows and a Mac keep it.
+# This watches the clipboard (wl-paste --watch, text only): it keeps a copy of the newest text in her runtime folder
+# (mode 600, gone at sign-out, at most 2 MB), and when the clipboard goes empty because its app closed it offers that
+# text again (wl-copy). Anything an app marks as sensitive (a password manager) is never kept, and a cleared clipboard
+# clears the copy too. Nothing is logged.
+#   taylor-clip-keep start    the watcher (Hyprland starts it; a second start does nothing)
+#   taylor-clip-keep seen     one change (wl-paste runs this; CLIPBOARD_STATE says what kind)
+run="${XDG_RUNTIME_DIR:-/tmp}"
+keep="$run/taylor-clip"
+case "${1:-}" in
+    start)
+        exec 9>"$run/taylor-clip.lk"
+        flock -n 9 || exit 0
+        exec wl-paste --type text --watch "$0" seen ;;
+    seen)
+        exec 9>&-
+        case "${CLIPBOARD_STATE:-}" in
+            data) umask 077; head -c 2000000 > "$keep.new" && mv -f "$keep.new" "$keep" ;;
+            nil) if [ -s "$keep" ]; then wl-copy --type text/plain < "$keep"; fi ;;
+            clear|sensitive) rm -f "$keep" "$keep.new" ;;
+        esac ;;
+    *) echo "usage: taylor-clip-keep start" >&2; exit 2 ;;
+esac
