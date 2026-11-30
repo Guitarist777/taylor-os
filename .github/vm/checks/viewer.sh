@@ -29,8 +29,10 @@ $V click $((X + VW / 2)) $((Y + (VH - 52) / 2)) $W $HH; sleep 1
 vm viewer-pause "$(ok 'a click on the video pauses it' "echo $VS | grep -q 'playing=false'")" "echo $VS"
 $V key spc; sleep 1.5
 vm viewer-space "$(ok 'Space plays it again' "echo $VS | grep -q 'playing=true'")" "echo $VS"
+$V key spc; sleep 1     # paused, so Right's 5 s is measured from a still position (the 60 s video of 714c73a)
+vm viewer-pos0 "echo $VS | grep -oE 'pos=[0-9]+' | cut -d= -f2 > /tmp/vpos0; cat /tmp/vpos0"
 $V key right; sleep 0.8
-vm viewer-seek "$(ok 'Right goes 5 s on' "echo $VS | grep -qE 'pos=[5-8][0-9]{3} '")" "echo $VS"
+vm viewer-seek "$(ok 'Right goes 5 s on' "p1=\$(echo $VS | grep -oE 'pos=[0-9]+' | cut -d= -f2); d=\$((p1 - \$(cat /tmp/vpos0))); echo seek \$d; [ \$d -ge 4500 ] && [ \$d -le 5500 ]")" "echo $VS"
 $V key esc; sleep 1.5
 vm viewer-close "$(ok 'Esc closes the Viewer' "$WIN | grep -q 'VWIN none'")" \
   "$(ok 'the Viewer logged no QML errors' "! grep -rhsE 'viewer/shell.qml.*(Error|TypeError|ReferenceError)' /run/user/\$(id -u)/quickshell/ 2>/dev/null | grep -q .")" \
