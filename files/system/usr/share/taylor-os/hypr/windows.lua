@@ -431,7 +431,7 @@ local function dragTick(w, cur)
         T.bar = nil
         if w and w.floating then
             local ax, ay = xy(w.at); local sw, sh = xy(w.size)
-            T.drag = { addr = w.address, ax = ax, ay = ay, sw = sw, sh = sh, cx = cur.x, cy = cur.y, moving = false }
+            T.drag = { addr = w.address, ax = ax, ay = ay, sw = sw, sh = sh, cx = cur.x, cy = cur.y, moving = false, fs = w.fullscreen or 0 }
         else
             T.drag = { addr = nil }
         end
@@ -449,6 +449,12 @@ local function dragTick(w, cur)
         end
         if w.address ~= d.addr then return end
         local ax, ay = xy(w.at); local sw, sh = xy(w.size)
+        -- a maximised window pulled by its bar: Hyprland lets go of the maximise itself and gives it back its own size
+        if not d.moving and (d.fs or 0) ~= 0 and (w.fullscreen or 0) == 0 then
+            d.moving = true
+            if T.want then T.want[w.address] = nil end      -- she took it out herself: not given back on focus
+            log("drag starts " .. tostring(w.class) .. " out of its maximise at tick " .. tostring(T.n))
+        end
         if not d.moving and (ax ~= d.ax or ay ~= d.ay) and sw == d.sw and sh == d.sh then
             d.moving = true
             log("drag starts " .. tostring(w.class) .. " via " .. T.btn_method .. " at tick " .. tostring(T.n))

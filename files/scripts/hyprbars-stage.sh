@@ -24,23 +24,28 @@ echo "hyprbars: building against $(rpm -q hyprland)"
 curl -fsSL --retry 3 -o "$TOP/src.rpm" "$SRC_URL"
 echo "$SRC_SHA256  $TOP/src.rpm" | sha256sum -c -
 rpm -i --define "_topdir $TOP" "$TOP/src.rpm"
-# TAYLOR OS patch (2026-11-29, her ask "drag a window to the top ... it should fill the whole screen"): the plugin swallows
-# the left-button release that ends a title-bar drag, so the desktop's release bind (windows.lua) never learned where she
-# let go and the window was never snapped (VM run 46322262285: the drag and its zone seen, no drop). That one release is
-# let through now; a click on the bar or its buttons is swallowed exactly as before. The build stops if it no longer applies.
+# TAYLOR OS patch (2026-11-29, her ask "drag a window to the top ... it should fill the whole screen"): the plugin swallowed
+# every press on a title bar and the release after it, so Hyprland's binds never saw a title-bar drag and the desktop's drag
+# watcher (windows.lua) never snapped one (VM runs 46322262285 and 46325724604: the drag and its zone were seen, never the
+# drop; Hyprland fires a release bind only for a press it saw). Now only a press on one of the bar's buttons (minimise,
+# full screen, close) is swallowed, with its release; a press that starts a drag goes on to Hyprland like any other, so
+# the drag watcher sees the press and the release. The build stops if the patch no longer applies.
 ( cd "$TOP/SOURCES"
   tar xzf v0.57.0.tar.gz
   f=hyprland-plugins-0.57.0/hyprbars/barDeco.cpp
   python3 - "$f" <<'PY'
 import sys
 p = sys.argv[1]; s = open(p).read()
-old = "    if (m_bCancelledDown)\n        info.cancelled = true;\n\n    m_bCancelledDown = false;\n\n    if (m_bDraggingThis) {"
-new = ("    // TAYLOR OS: the release that ends a title-bar drag goes on to Hyprland's binds (the desktop snaps the window there)\n"
-       "    if (m_bCancelledDown && !m_bDraggingThis)\n        info.cancelled = true;\n\n    m_bCancelledDown = false;\n\n    if (m_bDraggingThis) {")
+old = ("    info.cancelled   = true;\n    m_bCancelledDown = true;\n\n"
+       "    if (doButtonPress(BARPADDING, BARBUTTONPADDING, HEIGHT, COORDS, BUTTONSRIGHT))\n        return;\n")
+new = ("    // TAYLOR OS: only a press on one of the bar's buttons is swallowed (with its release); a press that starts a drag goes on\n"
+       "    // to Hyprland, so the desktop's drag watcher sees it and the release, and snaps the window where she lets go\n"
+       "    if (doButtonPress(BARPADDING, BARBUTTONPADDING, HEIGHT, COORDS, BUTTONSRIGHT)) {\n"
+       "        info.cancelled   = true;\n        m_bCancelledDown = true;\n        return;\n    }\n")
 if s.count(old) != 1:
-    sys.exit("hyprbars: the TAYLOR OS release patch no longer applies")
+    sys.exit("hyprbars: the TAYLOR OS press patch no longer applies")
 open(p, "w").write(s.replace(old, new))
-print("hyprbars: TAYLOR OS release patch applied")
+print("hyprbars: TAYLOR OS press patch applied")
 PY
   tar czf v0.57.0.tar.gz hyprland-plugins-0.57.0
   rm -rf hyprland-plugins-0.57.0 )
