@@ -769,6 +769,14 @@ hl.bind("CTRL + SHIFT + Escape", function() hl.dispatch(hl.dsp.exec_cmd("plasma-
 -- What she copied stays copied after the app it came from closes, as on Windows and a Mac (Wayland drops it with the
 -- app). /usr/libexec/taylor-clip-keep runs once (a lock), so reloading this file starts nothing twice.
 hl.dispatch(hl.dsp.exec_cmd("/usr/libexec/taylor-clip-keep start"))
+-- Windows' everyday keys (the walkthrough 2026-11-30): Alt + F4 closes the window she is in (politely: the app can still
+-- ask to save), Windows key + S searches (her launcher), + I opens Settings, + N her notifications, + . the emoji picker.
+for _, k in ipairs({ "ALT + F4", mod .. " + S", mod .. " + I", mod .. " + N", mod .. " + period" }) do pcall(hl.unbind, k) end
+hl.bind("ALT + F4",            function() if T.closeActive then T.closeActive() end end)
+hl.bind(mod .. " + S",         function() hl.dispatch(hl.dsp.exec_cmd("quickshell ipc call launcher toggle")) end)
+hl.bind(mod .. " + I",         function() hl.dispatch(hl.dsp.exec_cmd("quickshell ipc call settings toggle")) end)
+hl.bind(mod .. " + N",         function() hl.dispatch(hl.dsp.exec_cmd("quickshell ipc call notes toggle")) end)
+hl.bind(mod .. " + period",    function() hl.dispatch(hl.dsp.exec_cmd("/usr/libexec/taylor-emoji")) end)
 
 -- her screen (Settings > Display: refresh rate, scale, HDR, variable refresh rate; 2026-11-25)
 local displayOk, displayErr = pcall(dofile, "/usr/share/taylor-os/hypr/display.lua")

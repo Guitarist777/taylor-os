@@ -124,6 +124,14 @@ PanelWindow {
                 MouseArea {
                     anchors.fill: parent
                     onClicked: { const s = Pipewire.defaultAudioSink; if (s && s.audio) s.audio.muted = !s.audio.muted }
+                    // a scroll over it turns the sound up and down, 5% a notch, as on Windows (the walkthrough 2026-11-30)
+                    onWheel: (w) => {
+                        const s = Pipewire.defaultAudioSink;
+                        if (!s || !s.audio) return;
+                        const v = Math.max(0, Math.min(1, s.audio.volume + (w.angleDelta.y > 0 ? 0.05 : w.angleDelta.y < 0 ? -0.05 : 0)));
+                        s.audio.volume = Math.round(v * 20) / 20;
+                        if (s.audio.muted && w.angleDelta.y > 0) s.audio.muted = false;
+                    }
                 }
             }
             // TAYLOR's dot (her preview's trayT): a ring with a green centre; it blinks while she wants Jessica

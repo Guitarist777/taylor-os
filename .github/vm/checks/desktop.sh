@@ -1,7 +1,7 @@
 # The desktop in general (the foundation, 2026-11-21): her pieces are on the main screen, her settings file is made,
 # Hyprland has no settings errors, and a colour scheme picked in her settings recolours the desktop at once.
 . .github/vm/checks/lib.sh
-expect desktop 14
+expect desktop 19
 QSLOG='timeout 8 quickshell log --pid $(pgrep -u tester -x quickshell | head -1) 2>&1'
 vm desktop \
   "$(ok 'Hyprland reports no settings errors' "hyprctl -j configerrors | tr -d ' \t\n' | grep -qxE '\[(\"\")?\]'")" \
@@ -49,3 +49,15 @@ $V key ctrl-shift-esc; sleep 6
 vm desktop-taskman \
   "$(ok 'Ctrl + Shift + Esc opens the Task Manager' "hyprctl -j clients | grep -qiE 'systemmonitor|System Monitor'")" \
   "hyprctl -j clients | grep -E '\"(class|title)\"' | head -6; pkill -u tester -f plasma-systemmonitor; sleep 1"
+# Windows' everyday keys: Alt + F4 closes the window she is in; Windows key + S searches, + I Settings, + . emoji
+vm desktop-f4 "hyprctl eval 'hl.exec_cmd(\"kitty --class f4test\")'; sleep 4; hyprctl -j clients | grep -c f4test"
+$V key alt-f4; sleep 2
+vm desktop-f4-gone "$(ok 'Alt + F4 closes the window she is in' "! hyprctl -j clients | grep -q f4test")"
+$V key meta_l-s; sleep 1.5
+vm desktop-win-s "$(ok 'Windows key + S opens her search (the launcher)' "hyprctl layers | grep -q taylor-launcher")"
+$V key esc; sleep 1
+$V key meta_l-i; sleep 3
+vm desktop-win-i "$(ok 'Windows key + I opens Settings' "hyprctl clients | grep -q 'title: Settings'")" "\$Q call settings close; sleep 1"
+$V key meta_l-dot; sleep 2
+vm desktop-emoji "$(ok 'Windows key + . opens the emoji picker' "pgrep -u tester -x fuzzel >/dev/null && hyprctl layers | grep -qi fuzzel")" "hyprctl layers | grep -i namespace | head -12"
+$V key esc; sleep 1

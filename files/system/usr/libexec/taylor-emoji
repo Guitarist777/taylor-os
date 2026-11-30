@@ -1,0 +1,14 @@
+#!/bin/sh
+# The emoji picker (2026-11-30, the walkthrough: Windows key + . on Windows). Type to search by name, Enter puts the
+# emoji where she was typing: it is pasted into the window she was in (Ctrl + V sent to that window), and whatever
+# text she had copied before is put back on the clipboard a moment later. Esc closes it with nothing changed.
+list=/usr/share/taylor-os/emoji.txt
+pick=$(grep -v '^#' "$list" | fuzzel --dmenu --prompt "Emoji  " --placeholder "Search emoji" --width 40 --lines 12 2>/dev/null | cut -d' ' -f1)
+[ -n "$pick" ] || exit 0
+before=$(wl-paste -n --type text 2>/dev/null; echo x); before=${before%x}
+printf %s "$pick" | wl-copy
+sleep 0.15
+hyprctl eval 'hl.dispatch(hl.dsp.send_shortcut({ mods = "CTRL", key = "V" }))' >/dev/null 2>&1
+sleep 0.6
+[ -n "$before" ] && printf %s "$before" | wl-copy
+exit 0
