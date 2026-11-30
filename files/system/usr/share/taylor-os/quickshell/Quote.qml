@@ -36,7 +36,10 @@ PanelWindow {
     anchors { top: true; left: true }
     // below the status (118k) and its quiet line (138k); on a short screen it moves up just enough to stay clear of the
     // minimised-window chips' row (VM run 46315049671, 1280 x 800: it ran into that row)
-    margins { left: Math.round(sp.x - wide / 2); top: Math.round(Math.min(sp.y + 148 * k, (screen ? screen.height : 1080) - 74 - implicitHeight)) }
+    // her ask 2026-11-30 ("way too much space in between everything"): straight under the status (118k), no longer below
+    // the room kept for its quiet line (138k); while a quiet line shows (about 5 s when a notification comes in) the quote
+    // steps out of its way (hush)
+    margins { left: Math.round(sp.x - wide / 2); top: Math.round(Math.min(sp.y + 130 * k, (screen ? screen.height : 1080) - 74 - implicitHeight)) }
     implicitWidth: wide
     implicitHeight: Math.ceil(col.implicitHeight + 8)
     color: "transparent"
@@ -88,12 +91,18 @@ PanelWindow {
         onTriggered: { const d = new Date(); const iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); if (iso !== win.day) win.ask(["today"]); }
     }
 
+    property var whisper: null
+    property bool hush: false
+    onWhisperChanged: if (whisper) { hush = true; hushT.restart(); }
+    Timer { id: hushT; interval: 5300; onTriggered: win.hush = false }
+
     HoverHandler { id: hov }
     Column {
         id: col
         width: parent.width
-        spacing: Math.round(2 * win.k)
-        opacity: win.arrive2
+        spacing: Math.round(1.2 * win.k)
+        opacity: win.arrive2 * (win.hush ? 0 : 1)
+        Behavior on opacity { OpacityAnimator { duration: 280 } }
 
         Text {
             id: qt
@@ -115,7 +124,7 @@ PanelWindow {
         // who said it, keep, skip: on hover
         Item {
             width: parent.width
-            height: Math.round(6 * win.k)
+            height: Math.round(4.6 * win.k)
             visible: win.quote !== null
             opacity: hov.hovered ? 1 : 0
             Row {
@@ -151,7 +160,6 @@ PanelWindow {
                 }
             }
         }
-        Item { width: 1; height: Math.round(1 * win.k) }
 
         // today's focus
         Item {

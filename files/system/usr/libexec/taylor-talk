@@ -13,6 +13,8 @@
 #   {"op": "home"}                                           her My day: {"type": "home", "cover", "head", "detail", "cards": [...], "needs": {...}}
 #   {"op": "history", "n": 20}                               the conversation so far: {"type": "history", "turns": [{"me", "text", "tag"}]}
 #   {"op": "topic", "id": T, "act": "reveal" | "talk" | "not_now" | "dismiss" | "got_it"}
+#   {"op": "card", "endpoint": "/home/...", "act": A}         one tap on a Home card that asks her something (its own taps,
+#                                                            e.g. "Does she get you better?": Yes / Not yet / Turn it off)
 #                                                            her tap on one of TAYLOR's topics (her "I have 1 thing to talk about"),
 #                                                            the same doors her page uses: {"type": "topic", "id", "act", "ok", ...}.
 #                                                            talk answers with the fixed line her page sends so TAYLOR speaks first.
@@ -20,6 +22,7 @@
 #   {"type": "failed", "id": N, "why": "..."}; {"type": "down"} when TAYLOR is not answering (the panel says she is waking up).
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -185,9 +188,41 @@ def home(_req):
     for s in d.get("strip") or []:
         if s.get("text"):
             needs = {"text": str(s.get("text")), "action": str(s.get("action") or ""), "items": [it for it in (item(x) for x in (s.get("items") or [])) if it]}
+            c = card(s)
+            if c:
+                needs["card"] = c
             break
     say({"type": "home", "ok": True, "cover": str(d.get("cover") or ""), "head": str(big.get("head") or ""),
          "detail": str(big.get("detail") or big.get("label") or ""), "cards": cards, "needs": needs, "urgent": int(d.get("urgent") or 0)})
+
+
+CARD_PATH = re.compile(r"^/home/[a-z][a-z-]{1,40}$")
+CARD_ACT = re.compile(r"^[a-z][a-z_]{0,30}$")
+
+
+def card(s):
+    """A Home card that asks her something with its own taps (her 2026-11-30 report: "I clicked her question and she
+    didn't ask"): its taps and where each goes, so the panel answers it in place as her page does."""
+    ep, taps, acts = s.get("endpoint"), s.get("taps"), s.get("acts")
+    if not (isinstance(ep, str) and CARD_PATH.match(ep) and isinstance(taps, list) and isinstance(acts, dict)):
+        return None
+    pairs = [(str(t), str(acts.get(t) or "")) for t in taps[:3]]
+    if not pairs or not all(CARD_ACT.match(a) for _, a in pairs):
+        return None
+    return {"kind": str(s.get("kind") or ""), "endpoint": ep, "taps": [t for t, _ in pairs], "acts": [a for _, a in pairs]}
+
+
+def card_tap(req):
+    ep, act = str(req.get("endpoint") or ""), str(req.get("act") or "")
+    out = {"type": "card", "endpoint": ep, "act": act, "ok": False, "message": ""}
+    if CARD_PATH.match(ep) and CARD_ACT.match(act):
+        try:
+            with call("POST", ep, {"action": act}, timeout=60) as r:
+                d = json.load(r)
+            out.update(ok=bool(d.get("ok")), message=str(d.get("message") or "")[:200])
+        except (urllib.error.URLError, OSError, ValueError, AttributeError):
+            pass
+    say(out)
 
 
 def item(x):
@@ -254,7 +289,7 @@ def history(req):
 
 def main():
     threading.Thread(target=connect, daemon=True).start()
-    ops = {"chat": chat, "home": home, "history": history, "topic": topic}
+    ops = {"chat": chat, "home": home, "history": history, "topic": topic, "card": card_tap}
     for line in sys.stdin:
         line = line.strip()
         if not line:

@@ -36,6 +36,16 @@ PanelWindow {
         border.color: Theme.light ? Theme.line : Theme.alpha(Theme.text, 0.12)
         border.width: 1
 
+        // her ask 2026-11-30: a click anywhere on the widget opens the Mixer window; the lines, the mute dots and the
+        // speakers/headset word above it keep their own clicks
+        MouseArea {
+            id: anywhere
+            Component.onCompleted: MixerCore.spot("w:anywhere", anywhere)
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: { console.info("taylor-mixer: the widget opens the Mixer"); win.openMixer(); }
+        }
+
         Column {
             id: col
             x: 14; y: 12
@@ -91,6 +101,8 @@ PanelWindow {
         height: 26
         opacity: MixerCore.live(k) ? 1 : 0.45
         Text {
+            id: wn
+            Component.onCompleted: MixerCore.spot("w:name:" + r.k, wn)
             x: 0; width: 62; anchors.verticalCenter: parent.verticalCenter
             text: MixerCore.names[r.k]
             elide: Text.ElideRight

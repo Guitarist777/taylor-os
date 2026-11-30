@@ -176,6 +176,7 @@ Scope {
             return;
         }
         if (j.type === "topic") { gotTopic(j); return; }
+        if (j.type === "card") { gotCard(j); return; }
         if (j.id !== liveId) return;
         const i = liveRow();
         if (i < 0) return;
@@ -188,8 +189,29 @@ Scope {
     }
     // ---- her topics ----
     function openTopics() {
-        if (topicItems.length) { topicAt = 0; view = "topic"; console.info("taylor-panel: her topics shown (" + topicItems.length + ")"); }
-        else view = "chat";
+        if (topicItems.length) { topicAt = 0; view = "topic"; console.info("taylor-panel: her topics shown (" + topicItems.length + ")"); return; }
+        // nothing the panel can answer in place (2026-11-30, her report "she didn't ask her question"): her big page has it
+        console.info("taylor-panel: Needs you opens her big page");
+        hide();
+        Quickshell.execDetached(["sh", "-c", "/usr/libexec/taylor-open-app 2>&1 | logger -t taylor-open-app"]);
+    }
+    // a Home card that asks her something with its own taps ("Does she get you better?": Yes / Not yet / Turn it off),
+    // answered right here as on her page
+    readonly property var card: day && day.needs && day.needs.card ? day.needs.card : null
+    property string cardBusy: ""
+    property string cardMsg: ""
+    function cardTap(i) {
+        if (!card || cardBusy || i < 0 || i >= card.acts.length) return;
+        cardBusy = card.acts[i];
+        cardMsg = "";
+        link.write(JSON.stringify({ op: "card", endpoint: card.endpoint, act: card.acts[i] }) + "\n");
+        console.info("taylor-panel: card " + card.kind + " " + card.acts[i]);
+    }
+    function gotCard(j) {
+        cardBusy = "";
+        cardMsg = j.ok ? (j.message || "Got it.") : "That didn't go through. Try again in a moment.";
+        console.info("taylor-panel: card answer " + (j.ok ? "recorded" : "did not go through"));
+        link.write(JSON.stringify({ op: "home" }) + "\n");
     }
     function topicTap(act) {
         const t = topicNow;
@@ -517,7 +539,29 @@ Scope {
                                 width: parent.width - 90 * ty.s - openBtn.width; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                                 text: ty.day && ty.day.needs ? ty.day.needs.text : ""; font.family: ty.theme.sans; font.pixelSize: 13 * ty.s; color: ty.theme.text; lineHeight: 1.15
                             }
-                            TyButton { id: openBtn; placeName: "needsshow"; anchors.verticalCenter: parent.verticalCenter; s: ty.s; theme: ty.theme; label: ty.topicItems.length ? "Show" : "Open"; onHit: ty.openTopics() }
+                            TyButton { id: openBtn; visible: !ty.card; placeName: "needsshow"; anchors.verticalCenter: parent.verticalCenter; s: ty.s; theme: ty.theme; label: ty.topicItems.length ? "Show" : "Open"; onHit: ty.openTopics() }
+                        }
+                        // the card's own taps, under its question
+                        Row {
+                            id: cardRow
+                            visible: needsRow.visible && !!ty.card
+                            spacing: 8 * ty.s
+                            Repeater {
+                                model: ty.card ? ty.card.taps : []
+                                TyButton {
+                                    required property var modelData
+                                    required property int index
+                                    placeName: "card" + index
+                                    s: ty.s; theme: ty.theme; label: modelData
+                                    opacity: ty.cardBusy ? 0.5 : 1
+                                    onHit: ty.cardTap(index)
+                                }
+                            }
+                        }
+                        Text {
+                            visible: needsRow.visible && ty.cardMsg !== ""
+                            width: parent.width; wrapMode: Text.Wrap
+                            text: ty.cardMsg; font.family: ty.theme.sans; font.pixelSize: 12 * ty.s; color: ty.theme.muted
                         }
                     }
 

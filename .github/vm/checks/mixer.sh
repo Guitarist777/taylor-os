@@ -16,7 +16,7 @@ SW=${SW:-1280}; SH=${SH:-800}
 for p in "300 600" "320 620" "640 700"; do $V move $p $SW $SH; sleep 0.7; done
 vm mixer-pointer "hyprctl cursorpos"
 
-expect mixer 32
+expect mixer 33
 vm mixer-channels \
   "$(ok 'the mixer channels Game, Chat, Media and Aux exist in PipeWire' "test \$(pw-cli ls Node | grep -cE 'node.name = \"taylor_(game|chat|media|aux)(\\.out)?\"') -eq 8")" \
   "$(ok 'the desktop mixer is on her screen' "hyprctl layers | grep -q taylor-mixer")" \
@@ -38,6 +38,12 @@ vm mixer-mute \
 shot mixer-widget-muted
 if [ -n "$at" ]; then $V click $at $SW $SH; sleep 1; fi
 vm mixer-unmute "$(ok 'a second click plays Game again' "! wpctl get-volume \$(~/mx node taylor_game) | grep -q MUTED")"
+
+# her ask 2026-11-30: a click anywhere on the desktop mixer (here the word "Chat") opens the Mixer window
+vm mixer-where "~/mx at w:name:chat"
+nm=$(tr -d '\r' < out/mixer-where.txt | grep -oE 'AT [0-9]+ [0-9]+' | tail -1 | cut -d' ' -f2-)
+if [ -n "$nm" ]; then $V click $nm $SW $SH; sleep 3; fi
+vm mixer-anywhere "$(ok 'a click anywhere on the desktop mixer opens the Mixer window' "hyprctl -j clients | grep -q '\"title\": \"Mixer\"'")"
 
 # the Mixer window: drag Music1 from Media onto Chat
 vm mixer-open "~/mx q open; sleep 3" \

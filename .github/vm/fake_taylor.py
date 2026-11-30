@@ -19,6 +19,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 TOKEN, STATE, LOG = sys.argv[1], sys.argv[2], sys.argv[3]
 DEVICE = "tdv_madeupDesktopKey0123456789abcdefgh"
 TOPIC_GONE = [False]
+CARD_GONE = [False]
+CARD = {"kind": "life_trial", "text": "A made-up question for her?", "taps": ["Yes", "Not yet", "Turn it off"],
+        "endpoint": "/home/life-trial", "acts": {"Yes": "keep", "Not yet": "not_yet", "Turn it off": "off"}}
 
 
 def log(line):
@@ -53,7 +56,7 @@ class H(BaseHTTPRequestHandler):
             log("HOME ok")
             return self.reply(200, {"cover": "1 thing is waiting.", "urgent": 0, "big": {"label": "Next", "head": "Made-up meeting", "detail": "Starts at 9:00 PM, in 24 min."},
                                     "rows": [{"label": "Weather", "value": "overcast, 44°F"}, {"label": "Builds", "value": "Nothing running"}],
-                                    "strip": [] if TOPIC_GONE[0] else [{"kind": "topics", "text": "I have 1 thing to talk about", "action": "Show", "pager": "{i} of {n}", "next": "Next",
+                                    "strip": ([] if CARD_GONE[0] else [CARD]) if TOPIC_GONE[0] else [{"kind": "topics", "text": "I have 1 thing to talk about", "action": "Show", "pager": "{i} of {n}", "next": "Next",
                                                "items": [{"id": 7, "kind": "idea", "covered": False, "private": False, "line": "A made-up topic: the stage plot for Saturday",
                                                           "taps": ["Talk about it", "Not now", "Don't bring this up"], "source_tap": "Where this came from"}]}]})
         if self.path == "/topics/7/reveal":
@@ -108,6 +111,14 @@ class H(BaseHTTPRequestHandler):
             if act == "talk":
                 return self.reply(200, {"ok": True, "line": '(TAYLOR brings up a topic) "A made-up topic: the stage plot for Saturday"', "private": False, "kind": "idea"})
             return self.reply(200, {"ok": True})
+        if self.path == "/home/life-trial":      # a Home card with its own taps (2026-11-30): "CARD act" is logged
+            raw = self.rfile.read(n0)
+            if not self.device():
+                return self.reply(401, {})
+            act = (json.loads(raw or b"{}") or {}).get("action", "")
+            log("CARD " + act)
+            CARD_GONE[0] = True
+            return self.reply(200, {"ok": True, "message": "Kept. I won't ask again."})
         if self.path == "/chat/stream":
             raw = self.rfile.read(n0)
             if not self.device():

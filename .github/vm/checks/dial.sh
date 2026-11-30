@@ -2,7 +2,7 @@
 # Made-up data only: a made-up TAYLOR (.github/vm/fake_taylor.py) with a made-up token, made-up notifications, a
 # made-up folder. Nothing of hers.
 . .github/vm/checks/lib.sh
-expect dial 43
+expect dial 44
 B='export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus'
 L='timeout 8 quickshell log --pid $(pgrep -u tester -x quickshell | head -1) 2>&1'
 # which layer level each of her pieces is on (0 background, 1 bottom, 2 top, 3 overlay)
@@ -137,6 +137,17 @@ vm dial-9f \
 shot dial-8f-dots
 sleep 6
 vm dial-9g "$(ok 'her slow reply comes and the dots go' "\$Q call taylor last | grep -q '^her|Sonnet 5.5 ' && \$Q call taylor panel | grep -q 'thinking=false'")"
+# ---- a Home card that asks her something (her report 2026-11-30: "I clicked her question ... she didn't ask her question"):
+#      its own taps show under it on My day, and a real click answers it through its own door ----
+vm dial-9h "\$Q call taylor places"
+p=$(place dial-9h dayswitch); echo "My day at $p"; [ -n "$p" ] && $V click $p "$sw" "$sh"; sleep 2
+vm dial-9i "\$Q call taylor panel; \$Q call taylor places"
+shot dial-8g-card
+p=$(place dial-9i card0); echo "Yes at $p"; [ -n "$p" ] && $V click $p "$sw" "$sh"; sleep 3
+vm dial-9j \
+  "$(ok 'a Home question shows its own taps on My day, and a click on Yes answers it through its own door' "grep -q 'CARD keep' /tmp/fake.log")" \
+  "grep -v STATE /tmp/fake.log | tail -4"
+shot dial-8h-card-answered
 $V key esc; sleep 2
 
 # ---- notifications: nothing covers a full-screen window ----

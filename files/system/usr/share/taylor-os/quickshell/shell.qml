@@ -272,7 +272,7 @@ ShellRoot {
         onClicked: root.dialClicked()
     }
     // under the dial: the day's quote and her focus (Quote.qml, taylor-quote); her greeting rides on the clock card
-    Quote { id: quoteW; screen: root.mainScreen; theme: root.c; arrive2: root.arriveU2; visible: Prefs.showTaylor }
+    Quote { id: quoteW; screen: root.mainScreen; theme: root.c; arrive2: root.arriveU2; whisper: root.whisper; visible: Prefs.showTaylor }
     IpcHandler {
         target: "quote"
         function state(): string { return quoteW.state(); }
@@ -289,7 +289,8 @@ ShellRoot {
         screen: root.mainScreen; theme: root.c; arrive: root.arriveU
         hiddenForFullscreen: root.dockHidden
         onOpenLauncher: root.launcherOpen = true
-        onOpenTaylor: root.dialClicked()
+        // her ask 2026-11-30: TAYLOR on the dock opens her big page (the TAYLOR app, or her page), not the panel beside the dial
+        onOpenTaylor: { console.info("taylor-desktop: the dock opens TAYLOR's big page"); listOpen = false; launcherOpen = false; taylor.openPage(taylor.base + "/"); }
         onOpenMixer: mixerWindow.toggle()
         onSay: (line) => { root.dialStatus = line; root.dialBusy = true; statusBack.restart(); }
     }
