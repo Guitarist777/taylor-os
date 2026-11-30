@@ -321,11 +321,15 @@ PanelWindow {
                     ctx.restore();
                 }
             }
-            SequentialAnimation on x {
-                running: clouds.visible
-                loops: Animation.Infinite
-                NumberAnimation { from: -60 * win.sx; to: 60 * win.sx; duration: 90000; easing.type: Easing.InOutQuad }
-                NumberAnimation { from: 60 * win.sx; to: -60 * win.sx; duration: 90000; easing.type: Easing.InOutQuad }
+            // the mockup's 90 s drift each way, from the clock, 20 times a second (2026-11-30): it moves about a pixel
+            // a second, and an animation here kept her whole sky redrawing 240 times a second for it
+            Timer {
+                interval: 50; repeat: true; running: clouds.visible; triggeredOnStart: true
+                onTriggered: {
+                    const ph = (Date.now() % 180000) / 90000, u = ph < 1 ? ph : 2 - ph;
+                    const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+                    clouds.x = (-60 + 120 * e) * win.sx;
+                }
             }
         }
     }
@@ -368,22 +372,22 @@ PanelWindow {
         Hill { id: h2; idx: 2; per: 170 }
     }
 
-    // Rain: the mockup's thin slanted streaks (105 degrees, one every 23 px, 180 x 260 tiles), falling every 0.7 s.
-    Falling {
+    // Rain: the mockup's thin slanted streaks (105 degrees, one every 23 px), falling along their slant at its pace.
+    // Drawn per pixel by the graphics card (shaders/rain.frag; 2026-11-30, her report "the rain loops weird": the tiled
+    // canvas it replaces jumped back 70 px every 0.7 s and its tile edges showed as seams). Its time wraps at exactly one
+    // dash period, so it runs for ever with nothing to see at the wrap.
+    ShaderEffect {
+        id: rain
+        anchors.fill: parent
         visible: win.wx === "rain"
-        tileW: 180 * win.sr; tileH: 260 * win.sr; dx: -70 * win.sr; ms: 700
-        draw: function (ctx) {
-            const s = win.sr, gx = Math.sin(105 * Math.PI / 180), gy = -Math.cos(105 * Math.PI / 180);
-            ctx.strokeStyle = "rgba(205,220,230,0.16)";
-            ctx.lineWidth = Math.max(1, s);
-            for (let k = -40; k <= 40; k++) {
-                const d = (k * 23 + 22.5) * s;         // distance along the slant to this streak
-                const px = d * gx, py = d * gy;        // a point on the streak; the streak runs at right angles
-                ctx.beginPath();
-                ctx.moveTo(px - gy * 2000, py + gx * 2000);
-                ctx.lineTo(px + gy * 2000, py - gx * 2000);
-                ctx.stroke();
-            }
+        property size size: Qt.size(width, height)
+        property real s: win.sr
+        property real t: 0
+        readonly property real period: 260 / 384            // one dash period, in seconds (its length / its speed)
+        fragmentShader: "shaders/rain.frag.qsb"
+        FrameAnimation {
+            running: rain.visible
+            onTriggered: { rain.t = (rain.t + Math.min(0.05, Math.max(0, frameTime))) % rain.period; }
         }
     }
 

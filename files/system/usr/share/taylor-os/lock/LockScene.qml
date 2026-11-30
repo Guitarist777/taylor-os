@@ -11,6 +11,7 @@ import Quickshell
 import QtQuick
 import "file:///usr/share/taylor-os/greeter/scene_engine.js" as Eng
 import "file:///usr/share/taylor-os/greeter/dial_draw.js" as Dial
+import "file:///usr/share/taylor-os/greeter/gpu_draw.js" as Gpu
 
 Item {
     id: sc
@@ -93,8 +94,8 @@ Item {
         } else {
             Eng.skipToLogin();
         }
-        console.info("taylor-lock: scene " + width + "x" + height + (primary ? " (main screen)" : " (sky)"));
-        art.requestPaint();
+        console.info("taylor-lock: scene " + width + "x" + height + (primary ? " (main screen)" : " (sky)") + ", drawn by the graphics card");
+        dataC.requestPaint();
     }
     onWidthChanged: begin()
     onHeightChanged: begin()
@@ -116,8 +117,9 @@ Item {
     FontLoader {
         id: manrope
         source: "file:///usr/share/fonts/taylor/Manrope-Variable.ttf"
-        onStatusChanged: if (status === FontLoader.Ready) Eng.setFont(name)
+        onStatusChanged: if (status === FontLoader.Ready) { Eng.setFont(name); sc.fontName = name; }
     }
+    property string fontName: "Manrope"
 
     // Her burst (design tour part 9, her numbers): 300 specks from the ring, the inner ring, the ticks and the arcs.
     readonly property var cols: ['#4FB386', '#7FD0A8', '#3A9A70', '#A8E3C6', '#2E7F5C', '#E4EEE8']
@@ -140,10 +142,9 @@ Item {
         const c = centre(), k = c.k, u = bt, D = 4.5;
         if (u < 0) {
             // her dial, swollen, in the middle (where Away.qml left it), "STILL THERE?" under it
+            // (drawn by the graphics card there is no canvas scale: the same dial at 1.08 times the radius)
             const R = 58 * k, puff = 1.08;
-            x.save(); x.translate(c.x, c.y); x.scale(puff, puff); x.translate(-c.x, -c.y);
-            Dial.draw(x, c.x, c.y, R, 0.75, 1, 1, 0, Dial.arcAngle(), T);
-            x.restore();
+            Dial.draw(x, c.x, c.y, R * puff, 0.75, 1, 1, 0, Dial.arcAngle(), T);
             return;
         }
         if (u < 0.4) {
@@ -165,19 +166,119 @@ Item {
         x.globalAlpha = 1;
     }
 
-    Canvas {
-        id: art
+    // Drawn by the graphics card, as her login screen is (2026-11-30, her report: "even the lock screen lags so horribly"):
+    // it was a 2560 x 1440 canvas painted on the processor every frame, 240 times a second. Now the same engine draws
+    // into gpu_draw.js's small data texture and the login's own shaders draw it (sky, waves, the shapes under and over
+    // the hills, the hills), with her words as Qt Quick text; the timeout's burst goes into the same shapes.
+    readonly property int dataCols: 384
+    readonly property int dataRows: 96
+    property var rec: null
+    Item {
+        id: live
         anchors.fill: parent
         visible: sc.restU < 1
+        Rectangle { anchors.fill: parent; color: "#0B0D0C" }
+        ShaderEffect {
+            id: sky
+            anchors.fill: parent
+            property real kk: 0
+            visible: kk > 0
+            fragmentShader: "file:///usr/share/taylor-os/greeter/shaders/sky.frag.qsb"
+        }
+        ShaderEffect {
+            id: wavesFx
+            anchors.fill: parent
+            property real al: 0
+            property real vt: 0
+            property real sc: 1
+            property size size: Qt.size(width, height)
+            visible: al > 0
+            fragmentShader: "file:///usr/share/taylor-os/greeter/shaders/waves.frag.qsb"
+        }
+        Shapes { id: under }
+        ShaderEffect {
+            id: hillsFx
+            anchors.fill: parent
+            property real kk: 0
+            property real k: 1
+            property size size: Qt.size(width, height)
+            visible: kk > 0
+            fragmentShader: "file:///usr/share/taylor-os/greeter/shaders/hills.frag.qsb"
+        }
+        Word { id: w0 }
+        Word { id: w1 }
+        Shapes { id: over }
+        Word { id: w2 }
+        Word { id: w3 }
+        Rectangle { id: skipDark; anchors.fill: parent; color: "#0B0D0C"; opacity: 0; visible: opacity > 0 }
+        Rectangle { anchors.fill: parent; color: "#0F1010"; opacity: sc.fade; visible: opacity > 0 }   // the fade to her desktop
+    }
+    component Shapes: ShaderEffect {
+        anchors.fill: parent
+        property var prims: dataC
+        property real first: 0
+        property real count: 0
+        property real cols: sc.dataCols
+        property real cells: 4 * sc.dataCols * sc.dataRows / 6 - 1
+        visible: count > 0
+        mesh: GridMesh { resolution: Qt.size(4 * sc.dataCols * sc.dataRows / 6 - 1, 1) }
+        vertexShader: "file:///usr/share/taylor-os/greeter/shaders/prims.vert.qsb"
+        fragmentShader: "file:///usr/share/taylor-os/greeter/shaders/prims.frag.qsb"
+    }
+    // a word on the lock: first the bare sky in its letter shapes, then the word (as on her login)
+    component Word: Item {
+        id: wd
+        property string s: ""
+        property real px: 0
+        property real py: 0
+        property real size: 12
+        property color col: "#EDEFEE"
+        property real al: 0
+        property color skyCol: "#0B0D0C"
+        property real skyAl: 0
+        anchors.fill: parent
+        Text {
+            text: wd.s; font.family: sc.fontName; font.pixelSize: Math.max(1, wd.size); color: wd.skyCol; opacity: wd.skyAl
+            x: Math.round(wd.px - width / 2); y: Math.round(wd.py + 0.235 * wd.size - baselineOffset)
+        }
+        Text {
+            text: wd.s; font.family: sc.fontName; font.pixelSize: Math.max(1, wd.size); color: wd.col; opacity: wd.al
+            x: Math.round(wd.px - width / 2); y: Math.round(wd.py + 0.235 * wd.size - baselineOffset)
+        }
+    }
+    function word(w, l) {
+        if (!l) { w.al = 0; w.skyAl = 0; w.s = ""; return; }
+        w.s = l.s; w.px = l.x; w.py = l.y; w.size = l.size; w.col = l.col; w.al = l.al; w.skyCol = l.skyCol; w.skyAl = l.skyAl;
+    }
+    // the shapes of each frame, 6 texels each (gpu_draw.js), off the screen: only the shaders read it
+    Canvas {
+        id: dataC
+        x: -sc.dataCols - 16; y: 0
+        width: sc.dataCols; height: sc.dataRows
+        canvasSize: Qt.size(sc.dataCols, sc.dataRows)
         renderStrategy: Canvas.Cooperative
         onPaint: {
             if (!sc.started) return;
-            const x = getContext("2d");
-            Eng.draw(x);
-            if (sc.mode === "burst" && sc.primary && sc.bt < 6) sc.drawBurst(x, Date.now() / 1000);
-            if (sc.fade > 0) Eng.fadeOut(x, sc.fade);
+            const ctx = getContext("2d");
+            if (!sc.rec) sc.rec = Gpu.make(sc.dataCols, sc.dataRows);
+            const r = sc.rec;
+            r.begin(ctx);
+            Eng.drawGpu(r);
+            if (sc.mode === "burst" && sc.primary && sc.bt < 6) { r.toTop(); sc.drawBurst(r, Date.now() / 1000); }
+            r.end();
+            under.count = r.split;
+            over.first = r.split; over.count = r.n - r.split;
+            sky.kk = r.skyK;
+            hillsFx.kk = r.hillsK; hillsFx.k = sc.height / 380;
+            wavesFx.al = r.wavesAl; wavesFx.vt = r.wavesT; wavesFx.sc = r.wavesS;
+            const lo = [], hi = [];
+            for (let i = 0; i < r.labels.length; i++) (r.labels[i].top ? hi : lo).push(r.labels[i]);
+            sc.word(w0, lo[0]); sc.word(w1, lo[1]); sc.word(w2, hi[0]); sc.word(w3, hi[1]);
+            skipDark.opacity = Eng.coverAmt();
+            if (!sc.gpuSaid) { sc.gpuSaid = true; console.info("taylor-lock: drawn by the graphics card (" + r.n + " shapes in the first frame)"); }
         }
     }
+    property bool gpuSaid: false
 
     RestWord {
         id: rest
@@ -207,7 +308,7 @@ Item {
         onTriggered: {
             sc.restTick();
             if (sc.restFull) return;
-            const dt = Math.min(0.033, Math.max(0, frameTime));
+            const dt = Math.min(0.033, sc.evenDt(frameTime));
             if (sc.mode === "burst" && sc.primary && sc.bt < 0) {
                 sc.bt += dt;          // the swollen dial waits; the scene's clock waits with it
             } else {
@@ -215,8 +316,19 @@ Item {
                 Eng.advance(dt);
                 if (!sc.primary) Eng.tb = sc.skyOnly;
             }
-            art.requestPaint();
+            dataC.requestPaint();
         }
+    }
+    // even steps (as her login screen, Scene.qml): a whole number of the screen's beat, not Qt's wobbling frame time
+    property real beat: 0
+    property int shortRun: 0
+    function evenDt(ft) {
+        if (!(ft > 0)) return 0;
+        if (beat <= 0) beat = ft;
+        if (ft < beat * 0.6) { if (++shortRun >= 6) { beat = ft; shortRun = 0; } }
+        else shortRun = 0;
+        if (ft > beat * 0.6 && ft < beat * 1.4) beat = beat * 0.97 + ft * 0.03;
+        return beat * Math.max(1, Math.round(ft / beat));
     }
 
     // Her keys (every screen passes them on; the dots land on the main screen's dial).

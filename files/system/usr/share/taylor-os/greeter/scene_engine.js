@@ -100,7 +100,7 @@ function spawn() {
             star: Math.random() < 0.24, dl: Math.random() * 0.9,
             ssx: Math.random() * W, ssy: (8 + Math.pow(Math.random(), 1.3) * 380 * 0.68) * k,
             up: (60 + Math.random() * 110) * k, dr: (Math.random() - 0.5) * 60 * k,
-            sr: (0.45 + Math.random() * 0.95) * k, tw: 0.6 + Math.random() * 1.6, hx: 0, hy: 0, gone: 0 });
+            sr: (0.45 + Math.random() * 0.95) * k, tw: 0.6 + Math.random() * 1.6, hx: 0, hy: 0, gone: 0, lt: -1 });
     }
     if (n > 2) {
         var li = 0, i2;
@@ -246,7 +246,8 @@ function drawOpening(x, t) {
     for (var i = 0; i < P.length; i++) {
         var p = P[i];
         if (t < p.d) continue;
-        var sp2 = Math.sqrt(p.vx * p.vx + p.vy * p.vy), px = p.x, py = p.y, g = p.g, m = p.m;
+        var lag = p.lt >= 0 ? t - p.lt : 0;
+        var sp2 = Math.sqrt(p.vx * p.vx + p.vy * p.vy), px = p.x + p.vx * lag, py = p.y + p.vy * lag, g = p.g, m = p.m;
         var al = p.t ? 0.9 : 0.5 + 0.25 * Math.sin(p.age * 1.3 + p.ph) + 0.3 * (1 - m) * g;
         var depth = (1 - m) * g, rad = p.r * (1 + 0.4 * p.z * depth) * (1 - 0.25 * bk * (1 - m));
         al = cl(al) * (1 - depth * 0.75 * (0.5 - 0.5 * p.z));
@@ -259,10 +260,12 @@ function drawOpening(x, t) {
                 x.beginPath(); x.moveTo(px - p.vx * 0.03, py - p.vy * 0.03); x.lineTo(px, py); x.stroke();
             }
         }
-        var dx = px - cxo, dy = py - cyo, r = Math.sqrt(dx * dx + dy * dy) + 0.01, q = wave - r;
-        if (q > 0 && q < band) {
-            var b = Math.sin(q / band * 3.1416);
-            px += dx / r * b * 3.5 * S; py += dy / r * b * 3.5 * S; al = Math.min(1, al + b * 0.4); rad = rad * (1 + b * 0.5);
+        if (wave > 0) {                       // her first ripple (only from 14 s; before it, no distance to work out)
+            var dx = px - cxo, dy = py - cyo, r = Math.sqrt(dx * dx + dy * dy) + 0.01, q = wave - r;
+            if (q > 0 && q < band) {
+                var b = Math.sin(q / band * 3.1416);
+                px += dx / r * b * 3.5 * S; py += dy / r * b * 3.5 * S; al = Math.min(1, al + b * 0.4); rad = rad * (1 + b * 0.5);
+            }
         }
         if (p.t && !hero && m > 0.99 && sp2 < calm) { px += Math.sin(vt * 1.7 + p.ph) * sway; py += Math.cos(vt * 1.3 + p.ph) * sway; }
         if (gpu) { x.dot(px, py, Math.max(0.4, rad), cl(al), p.cc || (p.cc = x.col(p.col))); continue; }
@@ -293,7 +296,7 @@ function rippleAt() { return ripple && t > 14.0 ? (t - 14.0) * 150 * S : -1; }
 function skipToLogin() {
     coverGone = true;
     if (tb >= 0 && tb >= 7) return;
-    if (tb < 0) beginHandoff(0);
+    if (tb < 0) { catchUp(); beginHandoff(0); }
     tb = 7.5; skipCover = 1;
 }
 function inLogin() { return tb >= 0; }
@@ -585,12 +588,27 @@ function drawLogin(x, dt) {
 
 // ---------- the clock of the whole scene ----------
 
+// Half the sparks move on each frame, the other half the next (2026-11-30, her report: the opening "unbearably laggy"; on
+// her PC a frame of the opening took about 4 ms of work against the 4.2 ms a 240 Hz frame has, so frames were missed
+// all through it). Each spark is stepped every other frame by the time since its own last step (the same springs, at
+// 120 steps a second instead of 240), and drawn where its speed carries it in between (drawOpening), so every frame
+// still moves every spark.
+var half = 0;
 function advance(dt) {
     dt = Math.min(0.033, Math.max(0, dt));
     t += dt; T += dt;
     if (tb < 0) {
-        if (!still) for (var i = 0; i < P.length; i++) { if (t >= P[i].d) step(P[i], dt, T, t); }
-        if (!still && t >= A_END) beginHandoff(0);
+        if (!still) {
+            half = 1 - half;
+            for (var i = half; i < P.length; i += 2) {
+                var p = P[i];
+                if (t < p.d) continue;
+                if (p.lt < 0) p.lt = t - dt;
+                step(p, t - p.lt, T, t);
+                p.lt = t;
+            }
+        }
+        if (!still && t >= A_END) { catchUp(); beginHandoff(0); }
         if (still && t >= STILL_AT + STILL_HOLD) beginHandoff(0);
     } else {
         tb += dt;
@@ -599,6 +617,14 @@ function advance(dt) {
     lastDt = dt;
 }
 var lastDt = 0;
+
+// every spark brought to this moment (the half not stepped this frame carried on by its speed)
+function catchUp() {
+    for (var i = 0; i < P.length; i++) {
+        var p = P[i];
+        if (p.lt >= 0 && p.lt < t) { p.x += p.vx * (t - p.lt); p.y += p.vy * (t - p.lt); p.lt = t; }
+    }
+}
 
 // Jump to second `at` of the scene (the tests' still frames).
 function settleTo(at) { while (t < at) advance(Math.min(1 / 60, at - t + 1e-6)); }

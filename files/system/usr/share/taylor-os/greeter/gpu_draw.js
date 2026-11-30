@@ -32,18 +32,27 @@ function make(cols, rows) {
         cache[s] = c;
         return c;
     }
-    var TAU = 6.283185307179586, D = null;
+    // Each write into D (the canvas's own pixel array) is slow, so what a slot already holds from the last frame and
+    // has not changed is not written again: a slot that keeps its kind and colour (the same spark, frame after frame)
+    // gets only its place, size and brightness (10 writes instead of 18) (2026-11-30, the opening's frame budget).
+    var TAU = 6.283185307179586, D = null, kc = [], kt = [];
     // one shape into the texture; the hot loops of scene_engine.js call this through dot() / seg() / ring()
     function prim(type, x0, y0, x1, y1, hw, al, col, start, sweep) {
         var a = (al * col[3] * 255 + 0.5) | 0;
         if (a <= 0) return;
         if (r.n >= r.max) { r.dropped++; return; }
         if (a > 255) a = 255;
-        var o = r.n * 24, v;
-        v = ((x0 + 2048) * 8 + 0.5) | 0; if (v < 0) v = 0; else if (v > 65535) v = 65535; D[o] = v >> 8; D[o + 1] = v & 255; D[o + 2] = type;
+        var o = r.n * 24, v, same = type !== 1 && kc[r.n] === col && kt[r.n] === type;
+        if (!same) { kc[r.n] = col; kt[r.n] = type; }
+        v = ((x0 + 2048) * 8 + 0.5) | 0; if (v < 0) v = 0; else if (v > 65535) v = 65535; D[o] = v >> 8; D[o + 1] = v & 255; if (!same) D[o + 2] = type;
         v = ((y0 + 2048) * 8 + 0.5) | 0; if (v < 0) v = 0; else if (v > 65535) v = 65535; D[o + 4] = v >> 8; D[o + 5] = v & 255; D[o + 6] = a;
         v = ((type === 1 ? x1 : x1 + 2048) * 8 + 0.5) | 0; if (v < 0) v = 0; else if (v > 65535) v = 65535; D[o + 8] = v >> 8; D[o + 9] = v & 255;
         v = (hw * 4 + 0.5) | 0; D[o + 10] = v > 255 ? 255 : v < 0 ? 0 : v;
+        if (same) {
+            v = ((y1 + 2048) * 8 + 0.5) | 0; if (v < 0) v = 0; else if (v > 65535) v = 65535; D[o + 12] = v >> 8; D[o + 13] = v & 255;
+            r.n++;
+            return;
+        }
         var sw = 0, st = 0;
         if (type === 1) {
             sw = sweep <= 0 ? 0 : sweep >= TAU ? 65535 : (sweep / TAU * 65535 + 0.5) | 0;

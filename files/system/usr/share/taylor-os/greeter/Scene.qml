@@ -237,7 +237,7 @@ PanelWindow {
             if (win.holdMs > 0 && Date.now() - win.startedMs < win.holdMs) { holdCover.opacity = 1; return; }
             if (holdCover.opacity > 0) { holdCover.opacity = 0; console.info("taylor-greeter: held her dark " + win.holdMs + " ms for the monitor to switch"); }
             if (!win.held) {
-                Eng.advance(frameTime);
+                Eng.advance(win.evenDt(frameTime));
                 if (win.unlockAt >= 0 && Eng.welcomeFor() >= 0) {
                     while (Eng.welcomeFor() < win.unlockAt) Eng.advance(1 / 60);
                     win.held = true;
@@ -255,6 +255,20 @@ PanelWindow {
     }
     // frames a second, for the log (her report 2026-11-24: "still 60" on her 240 Hz screen): how often the screen asked
     // for a frame (ticks) and how many the drawing finished (drawn), every 2 s for the first 30 s
+    // Even steps (2026-11-30, her report "unbearably laggy"): the time Qt measures between two frames wobbles around the
+    // screen's own beat (3.1 ms, 5.2 ms, ... on a 240 Hz screen) though the frames are shown evenly, and stepping the
+    // scene by that wobble makes even motion look uneven. So each step is a whole number of the screen's beat (the
+    // beat learned from the frames themselves; a skipped frame still counts as two).
+    property real beat: 0
+    property int shortRun: 0
+    function evenDt(ft) {
+        if (!(ft > 0)) return 0;
+        if (beat <= 0) beat = ft;
+        if (ft < beat * 0.6) { if (++shortRun >= 6) { beat = ft; shortRun = 0; } }       // a faster screen than before
+        else shortRun = 0;
+        if (ft > beat * 0.6 && ft < beat * 1.4) beat = beat * 0.97 + ft * 0.03;
+        return beat * Math.max(1, Math.round(ft / beat));
+    }
     property int ticks: 0
     property int paints: 0
     Timer {
