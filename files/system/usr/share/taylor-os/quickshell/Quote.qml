@@ -124,7 +124,7 @@ PanelWindow {
         // who said it, keep, skip: on hover
         Item {
             width: parent.width
-            height: Math.round(4.6 * win.k)
+            height: Math.max(20, Math.round(4.6 * win.k))     // room for the heart and its click (14 px at the least)
             visible: win.quote !== null
             opacity: hov.hovered ? 1 : 0
             Row {
@@ -174,7 +174,7 @@ PanelWindow {
                 font.family: win.theme.sans
                 font.pixelSize: Math.max(13, Math.round(4.4 * win.k))
                 color: askHit.containsMouse ? win.theme.text : win.theme.muted
-                MouseArea { id: askHit; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.IBeamCursor
+                MouseArea { id: askHit; anchors.fill: parent; anchors.leftMargin: -8; anchors.rightMargin: -8; anchors.topMargin: -2; anchors.bottomMargin: -4; hoverEnabled: true; cursorShape: Qt.IBeamCursor
                     onClicked: { win.editing = true; field.text = ""; field.forceActiveFocus(); } }
             }
             // typing it

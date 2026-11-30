@@ -139,7 +139,7 @@ sleep 6
 vm dial-9g "$(ok 'her slow reply comes and the dots go' "\$Q call taylor last | grep -q '^her|Sonnet 5.5 ' && \$Q call taylor panel | grep -q 'thinking=false'")"
 # ---- a Home card that asks her something (her report 2026-11-30: "I clicked her question ... she didn't ask her question"):
 #      its own taps show under it on My day, and a real click answers it through its own door ----
-vm dial-9h "\$Q call taylor places"
+vm dial-9h "\$Q call taylor panel; \$Q call taylor places"
 p=$(place dial-9h dayswitch); echo "My day at $p"; [ -n "$p" ] && $V click $p "$sw" "$sh"; sleep 2
 vm dial-9i "\$Q call taylor panel; \$Q call taylor places"
 shot dial-8g-card
