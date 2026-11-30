@@ -211,28 +211,6 @@ PanelWindow {
     readonly property real k680: width / 680
     function wrap(v, p) { return p > 0 ? ((v % p) + p) % p : 0; }
 
-    // the sky's colours (they never move)
-    Canvas {
-        id: sky
-        anchors.fill: parent
-        renderStrategy: Canvas.Cooperative
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
-        onPaint: {
-            const ctx = getContext("2d");
-            const sc = win.scene(clock.date);
-            ctx.reset();
-            // Fit the whole 1440 x 900 drawing to the screen, never cropping it: on a wider screen (16:9) the sky and
-            // hills stretch sideways a little, and the sun, moon and stars stay round (cropping the top hid the
-            // midday sun behind the dock in the first preview).
-            ctx.scale(win.sx, win.sy);
-            const g = ctx.createLinearGradient(0, 0, 0, 900);
-            g.addColorStop(0, sc.sky.top); g.addColorStop(0.55, sc.sky.mid); g.addColorStop(0.8, sc.sky.bottom); g.addColorStop(1, sc.sky.bottom);
-            ctx.fillStyle = g;
-            ctx.fillRect(0, 0, 1440, 900);
-        }
-    }
-
     // the stars, in two depths; each layer is two screens wide (the stars twice) so it can wrap with no seam
     component Stars: Canvas {
         id: st
@@ -258,6 +236,65 @@ PanelWindow {
             }
         }
     }
+    // The three hills, each on its own strip three screens wide (the hill, its mirror image, the hill again) so it
+    // can shift any distance and wrap with no seam. Only the bottom of the screen, where the hills are.
+    component Hill: Canvas {
+        id: hl
+        property int idx: 0
+        property real per: 110          // the tour's shift per workspace (back hill 110, front 170)
+        readonly property real topY: Math.floor(575 * win.sy)
+        y: topY
+        width: win.width * 3; height: Math.max(1, win.height - topY)
+        x: -win.wrap(win.wsPos * per * win.k680, win.width * 2)
+        renderStrategy: Canvas.Cooperative
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onPaint: {
+            const ctx = getContext("2d");
+            const sc = win.scene(clock.date);
+            ctx.reset();
+            ctx.fillStyle = sc.sky.h[hl.idx];
+            ctx.translate(0, -hl.topY);
+            ctx.scale(win.sx, win.sy);
+            for (let rep = 0; rep < 3; rep++) {
+                ctx.save();
+                if (rep === 1) { ctx.translate(2880, 0); ctx.scale(-1, 1); }      // the mirror: 1440 .. 2880
+                else if (rep === 2) ctx.translate(2880, 0);
+                ctx.beginPath(); ctx.path = win.hills[hl.idx]; ctx.fill();
+                ctx.restore();
+            }
+        }
+    }
+
+    // Everything that does not fall (2026-11-30): the sky, stars, sun or moon, clouds and hills drawn into one picture
+    // that is made again only when one of them changes (the clouds' drift, 20 times a second; a workspace change), so the
+    // rain above it is all that is drawn anew 240 times a second, not every layer of the sky under it.
+    Item {
+        id: still
+        anchors.fill: parent
+        layer.enabled: true
+    // the sky's colours (they never move)
+    Canvas {
+        id: sky
+        anchors.fill: parent
+        renderStrategy: Canvas.Cooperative
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onPaint: {
+            const ctx = getContext("2d");
+            const sc = win.scene(clock.date);
+            ctx.reset();
+            // Fit the whole 1440 x 900 drawing to the screen, never cropping it: on a wider screen (16:9) the sky and
+            // hills stretch sideways a little, and the sun, moon and stars stay round (cropping the top hid the
+            // midday sun behind the dock in the first preview).
+            ctx.scale(win.sx, win.sy);
+            const g = ctx.createLinearGradient(0, 0, 0, 900);
+            g.addColorStop(0, sc.sky.top); g.addColorStop(0.55, sc.sky.mid); g.addColorStop(0.8, sc.sky.bottom); g.addColorStop(1, sc.sky.bottom);
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 1440, 900);
+        }
+    }
+
     Stars { id: starsFar; part: 0; depth: 0.55 }
     Stars { id: starsNear; part: 1; depth: 1.1 }
 
@@ -334,35 +371,6 @@ PanelWindow {
         }
     }
 
-    // The three hills, each on its own strip three screens wide (the hill, its mirror image, the hill again) so it
-    // can shift any distance and wrap with no seam. Only the bottom of the screen, where the hills are.
-    component Hill: Canvas {
-        id: hl
-        property int idx: 0
-        property real per: 110          // the tour's shift per workspace (back hill 110, front 170)
-        readonly property real topY: Math.floor(575 * win.sy)
-        y: topY
-        width: win.width * 3; height: Math.max(1, win.height - topY)
-        x: -win.wrap(win.wsPos * per * win.k680, win.width * 2)
-        renderStrategy: Canvas.Cooperative
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
-        onPaint: {
-            const ctx = getContext("2d");
-            const sc = win.scene(clock.date);
-            ctx.reset();
-            ctx.fillStyle = sc.sky.h[hl.idx];
-            ctx.translate(0, -hl.topY);
-            ctx.scale(win.sx, win.sy);
-            for (let rep = 0; rep < 3; rep++) {
-                ctx.save();
-                if (rep === 1) { ctx.translate(2880, 0); ctx.scale(-1, 1); }      // the mirror: 1440 .. 2880
-                else if (rep === 2) ctx.translate(2880, 0);
-                ctx.beginPath(); ctx.path = win.hills[hl.idx]; ctx.fill();
-                ctx.restore();
-            }
-        }
-    }
     Item {
         id: hillsLayer
         anchors.fill: parent
@@ -370,6 +378,8 @@ PanelWindow {
         Hill { id: h0; idx: 0; per: 110 }
         Hill { id: h1; idx: 1; per: 140 }
         Hill { id: h2; idx: 2; per: 170 }
+    }
+
     }
 
     // Rain: the mockup's thin slanted streaks (105 degrees, one every 23 px), falling along their slant at its pace.
