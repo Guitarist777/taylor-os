@@ -214,6 +214,9 @@ function T.snap(zone, w)
     s.zone = zone
     props(w, true, zone)
     place(w, r[1], r[2], r[3], r[4])
+    -- an app coming out of its own maximise can settle a pixel off the zone (the VM run 46334132344: Dolphin 1280x801
+    -- on an 800-high screen), so for the next second the snap is put back exactly if the window drifts
+    T.settle = { addr = w.address, r = r, till = (T.n or 0) + 25 }
     log("snap " .. zone .. " " .. table.concat(r, " ") .. " " .. tostring(w.class))
     T.dirty = true
     return "ok"
@@ -567,6 +570,18 @@ local function tick()
         local w = hl.get_active_window()
         dragTick(w, cur)
         T.n = (T.n or 0) + 1
+        local st = T.settle
+        if st then
+            local sw = byAddr(st.addr)
+            if not sw or T.n > st.till or not (T.snaps[st.addr] and T.snaps[st.addr].zone) then T.settle = nil
+            elseif T.n % 5 == 0 then
+                local ax, ay = xy(sw.at); local zw, zh = xy(sw.size)
+                if ax ~= st.r[1] or ay ~= st.r[2] or zw ~= st.r[3] or zh ~= st.r[4] then
+                    log("snap settles " .. ax .. " " .. ay .. " " .. zw .. " " .. zh .. " back to the zone")
+                    place(sw, st.r[1], st.r[2], st.r[3], st.r[4])
+                end
+            end
+        end
         if T.n % 50 == 0 then        -- every two seconds: her settings file, if it changed
             local txt = readText()
             if txt and txt ~= T.settingsText then

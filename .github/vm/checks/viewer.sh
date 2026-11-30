@@ -9,7 +9,7 @@ vwin() { tr -d '\r' < "out/$1.txt" | grep -oE 'VWIN -?[0-9]+ -?[0-9]+ [0-9]+ [0-
 
 vm viewer-start \
   "$WH" \
-  "mkdir -p ~/Pictures/vtest && cd ~/Pictures/vtest && ffmpeg -v error -y -f lavfi -i testsrc2=s=1600x900 -frames:v 1 'one.png' && ffmpeg -v error -y -f lavfi -i smptebars=s=800x600 -frames:v 1 'two.jpg' && ffmpeg -v error -y -f lavfi -i testsrc2=s=1280x720:r=30 -f lavfi -i sine=f=440 -t 8 -pix_fmt yuv420p -c:a aac 'three.mp4' && ls" \
+  "mkdir -p ~/Pictures/vtest && cd ~/Pictures/vtest && ffmpeg -v error -y -f lavfi -i testsrc2=s=1600x900 -frames:v 1 'one.png' && ffmpeg -v error -y -f lavfi -i smptebars=s=800x600 -frames:v 1 'two.jpg' && ffmpeg -v error -y -f lavfi -i testsrc2=s=1280x720:r=30 -f lavfi -i sine=f=440 -t 60 -pix_fmt yuv420p -c:a aac 'three.mp4' && ls" \
   "$(ok 'pictures open in her Viewer by default' "xdg-mime query default image/png | grep -qx taylor-viewer.desktop")" \
   "$(ok 'videos open in her Viewer by default' "xdg-mime query default video/mp4 | grep -qx taylor-viewer.desktop")" \
   "export WAYLAND_DISPLAY=\$(cd \"\$XDG_RUNTIME_DIR\" && ls wayland-? 2>/dev/null | head -1); (setsid xdg-open ~/Pictures/vtest/one.png >/dev/null 2>&1 &); sleep 5" \

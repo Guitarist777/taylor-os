@@ -141,8 +141,12 @@ vm lock-10 \
   "$(ok 'her password unlocks after the timeout' "[ \"\$($LH)\" = no ] && ! $LQS >/dev/null")" \
   "$(ok 'the timeout cover is gone after the unlock' "\$Q call lock state | grep -q '^off'")"
 # ---- her "Never" (2026-11-29): with the same 15 s idle time, nothing starts ----
+$V move 310 310 "$SW" "$SH"     # input before the switch too, so no idle time is already running
 vm lock-never \
-  "python3 -c 'import json,os; p=os.path.expanduser(\"~/.config/taylor-os/settings.json\"); d=json.load(open(p)); d[\"neverLock\"]=True; json.dump(d,open(p,\"w\"),indent=4)'; sleep 30; \$Q call lock state" \
+  "python3 -c 'import json,os; p=os.path.expanduser(\"~/.config/taylor-os/settings.json\"); d=json.load(open(p)); d[\"neverLock\"]=True; json.dump(d,open(p,\"w\"),indent=4)'; sleep 6" "\$Q call lock state"
+# idle counts again from here (input), with Never already read (the run 46334132344 was idle before the file was read)
+$V move 320 320 "$SW" "$SH"
+vm lock-never2 "sleep 30; \$Q call lock state" \
   "$(ok 'with Never on, being idle does not start the timeout' "\$Q call lock state | grep -q '^off' && [ \"\$($LH)\" = no ] && $DLOG | grep -q 'she picked Never'")"
 $V move 300 300 "$SW" "$SH"     # input first, so switching Never back off cannot start a timeout at once
 vm lock-reset \
