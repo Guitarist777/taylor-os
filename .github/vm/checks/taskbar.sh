@@ -4,7 +4,7 @@
 # moves the slot: her call 2026-11-21, the two follow each other); the Terminal slot opens kitty and its running dot follows.
 # Every click is a real pointer click at the slot's place on the screen (the dock logs where its slots are).
 . .github/vm/checks/lib.sh
-expect taskbar 32
+expect taskbar 34
 QL='timeout 8 quickshell log --pid $(pgrep -u tester -x quickshell | head -1) 2>&1'
 
 vm taskbar-1 \
@@ -77,6 +77,13 @@ vm taskbar-term \
   "$(ok 'the taskbar apps setup ran at sign in' "test -s ~/.local/state/taylor-os/apps-setup.log")" \
   "$QL | grep -E 'taylor-dock: (launch|windows)' | tail -4" \
   "tail -20 ~/.local/state/taylor-os/apps-setup.log"
+# a click on the app she is in puts it away, as Windows' taskbar does, and the next click brings it back (2026-11-30)
+KWS="hyprctl -j clients | python3 -c 'import json,sys; c=[c for c in json.load(sys.stdin) if c[\"class\"]==\"kitty\"]; print(\"KWS\", c[-1][\"workspace\"][\"name\"] if c else \"none\")'"
+$V click "$TX" "$DY" "$SW" "$SH"; sleep 2
+vm taskbar-term-min "$(ok 'a click on the app she is in puts it away (Windows taskbar)' "$KWS | grep -q 'special:taylor-minimized'")" "$KWS; $QL | grep 'the app she is in' | tail -1"
+$V click "$TX" "$DY" "$SW" "$SH"; sleep 2
+vm taskbar-term-back "$(ok '...and the next click brings it back' "$KWS | grep -qE 'KWS [0-9]+\$'")" "$KWS"
+
 # the slot shows Firefox now (look at the screenshot), and Browser's splay shows its green ring on Firefox
 $V click "$BX" "$DY" "$SW" "$SH"; sleep 1
 shot taskbar-8-splay-ring

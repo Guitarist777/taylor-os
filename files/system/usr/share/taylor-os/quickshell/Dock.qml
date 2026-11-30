@@ -212,6 +212,13 @@ Scope {
         // running already: bring its window forward. This comes before the installed check: Battle.net runs while
         // Lutris still waits on its installer, and a click must show that window, not set it up again (2026-11-24)
         const ts = ToplevelManager.toplevels.values.filter((t) => matches(a, t));
+        // the app she is in: a click puts it away, as Windows' taskbar does (the walkthrough 2026-11-30); the next click
+        // brings it back (below)
+        if (ts.some((t) => t.activated)) {
+            console.info("taylor-dock: " + id + " is the app she is in: minimise it (as Windows' taskbar does)");
+            Quickshell.execDetached(["hyprctl", "eval", "if taylor and taylor.minimize then taylor.minimize(hl.get_active_window()) end"]);
+            return;
+        }
         if (ts.length) {
             const w = ts[ts.length - 1];
             console.info("taylor-dock: " + id + " is running: bring it forward (" + (w.appId || "?") + ")");
