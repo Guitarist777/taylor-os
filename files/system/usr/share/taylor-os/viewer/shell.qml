@@ -80,8 +80,12 @@ ShellRoot {
         id: view
         title: root.baseName(root.path) + " — Viewer"
         color: root.bg
-        implicitWidth: Math.round(Math.min(1600, Math.max(640, (pic.implicitWidth || 1280) + 40)))
-        implicitHeight: Math.round(Math.min(1000, Math.max(420, (pic.implicitHeight || 720) + 120)))
+        // never bigger than 90% of her screen (VM run 46329868247: 1320 x 840 on a 1280 x 800 screen put its edges and
+        // the side arrows off the screen)
+        readonly property real maxW: (Quickshell.screens.length ? Quickshell.screens[0].width : 1920) * 0.9
+        readonly property real maxH: (Quickshell.screens.length ? Quickshell.screens[0].height : 1080) * 0.9
+        implicitWidth: Math.round(Math.min(maxW, 1600, Math.max(640, (pic.implicitWidth || 1280) + 40)))
+        implicitHeight: Math.round(Math.min(maxH, 1000, Math.max(420, (pic.implicitHeight || 720) + 120)))
         visible: true
         onVisibleChanged: if (!visible) Qt.quit()
 

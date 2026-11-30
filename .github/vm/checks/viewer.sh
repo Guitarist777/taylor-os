@@ -1,11 +1,11 @@
 # Her Viewer (her ask 2026-11-29: pictures and videos without Chrome): opened the way Files and the screenshot picture
 # open things (xdg-open), it shows the picture, goes through the folder, plays a video, pauses, seeks, and closes.
 . .github/vm/checks/lib.sh
-expect viewer 10
+expect viewer 11
 W=1280; HH=800
 VS='$(pgrep -n -f "quickshell -p /usr/share/taylor-os/viewer" >/dev/null && quickshell ipc --pid $(pgrep -n -f "quickshell -p /usr/share/taylor-os/viewer") call viewer state)'
 WIN="hyprctl -j clients | python3 -c 'import json,sys; c=[c for c in json.load(sys.stdin) if c[\"title\"].endswith(\" — Viewer\")]; print(\"VWIN\", *([c[0][\"at\"][0], c[0][\"at\"][1], c[0][\"size\"][0], c[0][\"size\"][1], c[0][\"title\"]] if c else [\"none\"]))'"
-vwin() { tr -d '\r' < "out/$1.txt" | grep -oE 'VWIN [0-9]+ [0-9]+ [0-9]+ [0-9]+' | tail -1 | cut -d' ' -f2-; }
+vwin() { tr -d '\r' < "out/$1.txt" | grep -oE 'VWIN -?[0-9]+ -?[0-9]+ [0-9]+ [0-9]+' | tail -1 | cut -d' ' -f2-; }
 
 vm viewer-start \
   "$WH" \
@@ -14,6 +14,7 @@ vm viewer-start \
   "$(ok 'videos open in her Viewer by default' "xdg-mime query default video/mp4 | grep -qx taylor-viewer.desktop")" \
   "export WAYLAND_DISPLAY=\$(cd \"\$XDG_RUNTIME_DIR\" && ls wayland-? 2>/dev/null | head -1); (setsid xdg-open ~/Pictures/vtest/one.png >/dev/null 2>&1 &); sleep 5" \
   "$(ok 'a picture opens in the Viewer window, not the browser' "$WIN | grep -q 'one.png' && ! pgrep -f chrome >/dev/null")" \
+  "$(ok '...and its window fits on the screen' "$WIN | python3 -c 'import sys; v=sys.stdin.read().split(); x,y,w,h=map(int,v[1:5]); sys.exit(0 if x>=0 and y>=0 and x+w<=$W and y+h<=$HH else 1)'")" \
   "$WIN" "echo $VS"
 s=$(screen viewer-start); [ -n "$s" ] && { W=${s% *}; HH=${s#* }; }
 shot viewer-1-picture

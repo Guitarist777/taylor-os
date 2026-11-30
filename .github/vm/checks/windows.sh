@@ -49,7 +49,7 @@ vm windows-max-down \
 vm windows-max-where2 "python3 /tmp/w.py active F || true"
 r=$(tr -d '\r' < out/windows-max-where2.txt | grep -oE 'info: active \([0-9-]+, [0-9-]+, [0-9]+, [0-9]+\)' | grep -oE '[0-9-]+' | tr '\n' ' ')
 read mx my mw mh <<< "$r"
-$V drag $(( ${mx:-300} + ${mw:-600} / 2 - 60 )) $(( ${my:-200} - 15 )) $((W/2)) 2 $W $HH; sleep 2
+$V drag $(( ${mx:-300} + ${mw:-600} / 2 - 60 )) $(( ${my:-200} - 15 )) $((W/2)) 2 $W $HH; sleep 4      # (Files takes a moment to redraw at the new size)
 shot windows-0c-max-back-to-top
 vm windows-max-top \
   "$(ok '...and dragged back to the top it fills the screen again' "python3 /tmp/w.py active F")" \
