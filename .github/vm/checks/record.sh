@@ -41,14 +41,16 @@ vm record-on \
   "$(ok '...and the red pill shows above the clock' "$PILL | grep -qv none")" \
   "$PILL" "pgrep -a wf-recorder; cat \$XDG_RUNTIME_DIR/taylor-record.log | tail -3" "$QSLOG"
 read PX PY PW PH < <(tr -d '\r' < out/record-on.txt | grep -oE 'PILL [0-9]+ [0-9]+ [0-9]+ [0-9]+' | tail -1 | cut -d' ' -f2-)
-$V click $((${PX:-0} + ${PW:-0} / 2)) $((${PY:-0} + ${PH:-0} / 2)) $W $HH; sleep 4
+$V click $((${PX:-0} + ${PW:-0} / 2)) $((${PY:-0} + ${PH:-0} / 2)) $W $HH; sleep 2.5
 # (the little picture comes up where the pill was, under the pointer, and stays while it is pointed at: move away, as she would)
-$V move 400 300 $W $HH; sleep 0.5
-shot record-2-stopped
+# It stays 6 s once the pointer leaves, so it is looked at straight away (2026-11-30: a slow test PC took the picture
+# first and the check then came after the 6 s, though the little picture had shown).
+$V move 400 300 $W $HH; sleep 0.3
 vm record-off \
   "$(ok 'a click on the pill stops it' "! pgrep -x wf-recorder && $PILL | grep -q none")" \
   "$(ok '...and its little picture shows, not saved yet' "python3 /tmp/s.py layer | grep -qv none && [ \$($KEPT) = 0 ]")" \
   "python3 /tmp/s.py layer; ls -l $C_DIR" "$QSLOG"
+shot record-2-stopped
 sleep 8
 vm record-kept \
   "$(ok 'left alone, the recording is saved to Videos/Screen Recordings' "[ \$($KEPT) = 1 ]")" \
