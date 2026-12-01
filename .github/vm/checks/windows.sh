@@ -237,7 +237,9 @@ $V dclick "$((MX - 120))" "$BY" "$W" "$HH"; sleep 2
 vm windows-dbl "$(ok 'a double click on the title bar fills the screen' "$WSOF | grep -qE '^1 1'")" "$WSOF; $BTN"
 read DX DS DM DY < <(tr -d '\r' < out/windows-dbl.txt | grep -oE 'BTN [0-9]+ [0-9]+ [0-9]+ [0-9]+' | tail -1 | cut -d' ' -f2-)
 $V dclick "$(( ${DM:-$MX} - 120 ))" "${DY:-$BY}" "$W" "$HH"; sleep 2
-vm windows-dbl-back "$(ok '...and a second double click puts it back' "$WSOF | grep -qE '^1 0'")" "$WSOF; $BTN"
+# the window is still sliding back to its own size for a moment (Hyprland 0.57.2, VM run 46593350545: its bar was at
+# y -15 2 s after the double click), so wait up to 6 s for its bar to be on the screen again before reading the buttons
+vm windows-dbl-back "$(ok '...and a second double click puts it back' "$WSOF | grep -qE '^1 0'")" "$WSOF; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do $BTN | grep -qE 'BTN [0-9]+ [0-9]+ [0-9]+ [0-9]+' && break; sleep 0.5; done; echo waited \$i; $BTN"
 read CX SX MX BY < <(tr -d '\r' < out/windows-dbl-back.txt | grep -oE 'BTN [0-9]+ [0-9]+ [0-9]+ [0-9]+' | tail -1 | cut -d' ' -f2-)
 $V click "$CX" "$BY" "$W" "$HH"; sleep 2
 vm windows-btn-close "$(ok 'the close button closes the window' "$WSOF | grep -q '^none'")" "$WSOF; hyprctl repl 'taylor.tail()' | grep -iE 'minim|square|bar' | tail -6"
