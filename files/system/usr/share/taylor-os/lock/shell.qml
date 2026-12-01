@@ -92,7 +92,7 @@ ShellRoot {
         surface: Component {
             LockSurface {
                 id: ls
-                primary: screen === Quickshell.screens[0]
+                primary: screen === root.firstReal
                 mode: root.mode
                 who: root.who
                 fade: root.fade
@@ -102,12 +102,18 @@ ShellRoot {
                 onKeyEscape: root.clear()
                 onKeyNote: (s) => root.each((x) => x.note(s))
                 onMoved: root.each((x) => x.poke())
-                Component.onCompleted: { root.surfaces = root.surfaces.filter((x) => root.alive(x)).concat([ls.scene]); }
-                Component.onDestruction: root.forget(ls.scene)
+                property var mine: null
+                onSceneReady: { mine = ls.scene; root.surfaces = root.surfaces.filter((x) => root.alive(x) && x !== mine).concat([mine]); }
+                Component.onDestruction: root.surfaces = root.surfaces.filter((x) => root.alive(x))
             }
         }
     }
     property var surfaces: []
+    // the first real monitor (not Qt's nameless stand-in or Hyprland's FALLBACK) has her keys
+    readonly property var firstReal: {
+        for (const sc of Quickshell.screens) if (sc && sc.name && sc.name !== "FALLBACK" && sc.width > 0 && sc.height > 0) return sc;
+        return Quickshell.screens.length ? Quickshell.screens[0] : null;
+    }
 
     // The demo (local preview): the same scene in a plain full-screen window.
     Loader {
