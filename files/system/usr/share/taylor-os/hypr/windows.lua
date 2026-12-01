@@ -452,8 +452,12 @@ local function dragTick(w, cur)
         end
         if w.address ~= d.addr then return end
         local ax, ay = xy(w.at); local sw, sh = xy(w.size)
-        -- a maximised window pulled by its bar: Hyprland lets go of the maximise itself and gives it back its own size
-        if not d.moving and (d.fs or 0) ~= 0 and (w.fullscreen or 0) == 0 then
+        -- a maximised window pulled by its bar: Hyprland lets go of the maximise itself and gives it back its own size.
+        -- Only once the pointer has really moved (8 px): a double click on the bar puts the window back to its own size
+        -- with the button down and the pointer still, and that is not a drag (VM run 46600721695: it was taken for one,
+        -- and the release at the top of the screen snapped the window to fill it again, its bar off the screen).
+        if not d.moving and (d.fs or 0) ~= 0 and (w.fullscreen or 0) == 0
+            and math.abs(cur.x - (d.cx or cur.x)) + math.abs(cur.y - (d.cy or cur.y)) > 8 then
             d.moving = true
             if T.want then T.want[w.address] = nil end      -- she took it out herself: not given back on focus
             log("drag starts " .. tostring(w.class) .. " out of its maximise at tick " .. tostring(T.n))
