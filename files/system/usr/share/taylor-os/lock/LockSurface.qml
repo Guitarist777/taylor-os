@@ -27,6 +27,7 @@ WlSessionLockSurface {
         id: sceneLoader
         anchors.fill: parent
         active: surf.real
+        focus: true          // a Loader is a focus scope: without this her keys never reach the scene (VM run 46582520294)
         onLoaded: surf.sceneReady()
         sourceComponent: Component {
             LockScene {
