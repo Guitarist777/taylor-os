@@ -11,8 +11,13 @@
 # but the one package.
 set -euo pipefail
 
-SRC_URL="https://download.copr.fedorainfracloud.org/results/sdegler/hyprland/srpm-builds/11336655/hyprland-plugins-0.57.0-1.src.rpm"
-SRC_SHA256="0548c9d18485c8c46280f11eb0c7c58184a93244c6340cd536c9d57a9ab32b99"
+# The plugin's recipe and source, each pinned (2026-12-01: the COPR moved its files to a new host and the 0.57.0 source
+# package we pinned did not come along, so every image build failed at this step, build run 46574337049). The recipe is
+# the COPR's own, from its public git at a fixed commit; the source is Hyprland's own release tarball. Same 0.57.0 as before.
+SPEC_URL="https://raw.githubusercontent.com/sdegler/hyprlandRPM/c0b4b329925fde640365418c88d9bd4498698184/hyprland-plugins/hyprland-plugins.spec"
+SPEC_SHA256="2e46b1752561798034ca1be7947c67bdbd6ea3a5d3758141eb7f5d73380a3af4"
+TAR_URL="https://github.com/hyprwm/hyprland-plugins/archive/refs/tags/v0.57.0.tar.gz"
+TAR_SHA256="5518cb008dcf7cbb7ab2c1292d1f9c7973f10014d15ca5e80fcac758a5c066ee"
 TOP=/tmp/hyprbars-build
 OUT=/out
 
@@ -21,9 +26,14 @@ dnf5 -y install dnf5-plugins rpm-build python3
 dnf5 -y copr enable sdegler/hyprland
 dnf5 -y install hyprland
 echo "hyprbars: building against $(rpm -q hyprland)"
-curl -fsSL --retry 3 -o "$TOP/src.rpm" "$SRC_URL"
-echo "$SRC_SHA256  $TOP/src.rpm" | sha256sum -c -
-rpm -i --define "_topdir $TOP" "$TOP/src.rpm"
+mkdir -p "$TOP/SPECS" "$TOP/SOURCES"
+curl -fsSL --retry 3 -o "$TOP/SPECS/hyprland-plugins.spec" "$SPEC_URL"
+echo "$SPEC_SHA256  $TOP/SPECS/hyprland-plugins.spec" | sha256sum -c -
+curl -fsSL --retry 3 -o "$TOP/SOURCES/v0.57.0.tar.gz" "$TAR_URL"
+echo "$TAR_SHA256  $TOP/SOURCES/v0.57.0.tar.gz" | sha256sum -c -
+# rpkg's %autorelease / %autochangelog, as the COPR's own source package had them (release 1, no changelog)
+sed -i -e 's/^Release:.*%autorelease.*/Release:        1%{?dist}/' -e '/^%autochangelog/d' "$TOP/SPECS/hyprland-plugins.spec"
+grep -q '^Release:        1%{?dist}' "$TOP/SPECS/hyprland-plugins.spec" || { echo "hyprbars: the recipe's release line changed"; exit 1; }
 # TAYLOR OS patch (2026-11-29, her ask "drag a window to the top ... it should fill the whole screen"): the plugin swallowed
 # every press on a title bar and the release after it, so Hyprland's binds never saw a title-bar drag and the desktop's drag
 # watcher (windows.lua) never snapped one (VM runs 46322262285 and 46325724604: the drag and its zone were seen, never the
