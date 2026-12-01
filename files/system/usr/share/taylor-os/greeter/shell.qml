@@ -81,6 +81,8 @@ ShellRoot {
     Component.onCompleted: {
         console.info("taylor-greeter: motion from " + motion.from + ": opening " + (motion.full ? "full" : "off") + ", reduce motion " + (motion.still ? "on" : "off"));
         if (reconnected) console.info("taylor-greeter: a fresh login scene after a lost sign-in; asking for her password once more");
+        if (woke) console.info("taylor-greeter: a fresh login scene after her screen came back");
+        if (Quickshell.env("TAYLOR_GREETER_KDE") === "1") { kde = true; kdeKeep.start(); }   // her F2 choice, kept across a fresh scene
     }
 
     signal sTyped()
@@ -155,6 +157,56 @@ ShellRoot {
     // screen: it leaves and comes back as a new screen) starts at the hand-off, not the whole opening again (her PC,
     // 2026-11-30 03:04: the opening replayed on waking, at 11 frames a second while the screen was still waking).
     property bool openingDone: false
+    // Her monitor waking at the login screen (her PC, 2026-11-30 22:50, "unusable with how laggy it is"): a sleeping
+    // monitor leaves, Hyprland puts in an invisible stand-in ("FALLBACK") and Qt one with no name and no size, and the
+    // monitor comes back as a new screen. Each change made and dropped a login scene, and after that Qt's JavaScript
+    // memory clean-up stayed jammed for good (found on the test PC: making 2,000 small objects took 0.7 s instead of
+    // 1 ms, and forcing a clean-up did nothing), so every frame of the new scene took about 70 ms: 14 frames a second
+    // instead of 240, until she signed in. Not fixable from here, so:
+    //   - only real monitors get a scene (no stand-ins), each once;
+    //   - when a monitor that had a scene comes back after leaving, this login scene ends and taylor-greeter-scene
+    //     starts a fresh one at once (a new process, so a clean memory), at the stars, with no note. Not while she is
+    //     typing or signing in: then the scene she is using stays.
+    readonly property bool woke: Quickshell.env("TAYLOR_GREETER_WOKE") === "1"
+    readonly property var realScreens: {
+        const out = [], seen = {};
+        for (const sc of Quickshell.screens) {
+            if (!sc || !sc.name || sc.name === "FALLBACK" || sc.width <= 0 || sc.height <= 0 || seen[sc.name]) continue;
+            seen[sc.name] = true; out.push(sc);
+        }
+        return out;
+    }
+    property var hadScreens: ({})
+    property bool lostScreen: false
+    property bool waking: false
+    onRealScreensChanged: {
+        const names = realScreens.map((s) => s.name);
+        console.info("taylor-greeter: screens " + Quickshell.screens.length + ", real " + (names.length ? realScreens.map((s) => s.name + " " + s.width + "x" + s.height).join(", ") : "none"));
+        for (const n in hadScreens) if (names.indexOf(n) < 0) lostScreen = true;
+        const had = Object.assign({}, hadScreens);
+        for (const n of names) had[n] = true;
+        hadScreens = had;
+        if (lostScreen && names.length > 0) wake();
+    }
+    function wake() {
+        if (waking) return;
+        if (busy || launching || pw.length > 0) {
+            console.info("taylor-greeter: a screen came back while she is signing in; this scene stays");
+            lostScreen = false;
+            return;
+        }
+        waking = true;
+        console.info("taylor-greeter: a screen came back; a fresh login scene takes over");
+        root.mark("screen came back; fresh login scene");
+        if (greetd.gstate !== "Inactive") greetd.cancelSession();
+        wokeFile.command = ["sh", "-c", "echo " + (kde ? "kde" : "taylor") + " > /tmp/taylor-greeter-woke"];
+        wokeFile.running = true;
+    }
+    Timer { id: kdeKeep; interval: 600; onTriggered: root.sKde(true) }
+    Process {
+        id: wokeFile
+        onExited: Qt.quit()
+    }
     Timer { interval: 20000; running: true; onTriggered: { root.openingDone = true; } }
     Timer {
         id: answerWatch
@@ -285,17 +337,18 @@ ShellRoot {
         id: sceneList
         property int count: instances.length
         function objectAt(i) { return instances[i]; }
-        model: Quickshell.screens
+        // Real monitors only, each once; none while a fresh scene is on its way (see wake()).
+        model: root.waking ? [] : root.realScreens
         delegate: Component {
             Scene {
                 id: sc
                 required property var modelData
                 screen: modelData
-                primary: modelData === Quickshell.screens[0]
+                primary: modelData === root.realScreens[0]
                 who: root.who
                 fade: root.fade
                 still: root.motion.still
-                full: root.motion.full && !root.reconnected && !root.openingDone   // a fresh scene after a lost sign-in, or a screen back from sleep, starts at the hand-off
+                full: root.motion.full && !root.reconnected && !root.woke && !root.openingDone   // a fresh scene after a lost sign-in, or a screen back from sleep, starts at the hand-off
                 onKeyTyped: (text) => root.typed(text)
                 onKeyErase: root.erase()
                 onKeyEnter: root.submit()

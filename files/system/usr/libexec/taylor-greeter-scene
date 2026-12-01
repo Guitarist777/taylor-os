@@ -4,7 +4,7 @@
 # Qt's threaded render loop (2026-11-23, measured on her PC, 2560x1440 at 240 Hz): the opening ran at 21 frames a
 # second with Qt's default loop on NVIDIA, 120 with this one; with the scene drawn by the graphics card (2026-11-24,
 # gpu_draw.js) it runs at 240 from the opening to the welcome.
-rm -f /tmp/taylor-greeter-reconnect
+rm -f /tmp/taylor-greeter-reconnect /tmp/taylor-greeter-woke
 # The first login screen after a start: unless her screen already starts at 240 (taylor-boot240's kernel option), the
 # monitor re-syncs as this screen switches it to 240; her dark holds 1.5 s so the opening is not cut short (2026-11-29).
 hold=0
@@ -15,8 +15,17 @@ fi
 TAYLOR_GREETER_HOLD_MS=$hold QSG_RENDER_LOOP=threaded quickshell -p /usr/share/taylor-os/greeter > /tmp/taylor-greeter-scene.log 2>&1
 # A scene that lost track of a sign-in leaves /tmp/taylor-greeter-reconnect and ends (see answerWatch in shell.qml):
 # a fresh one starts here with a new connection to greetd, at most 3 times; each keeps its log beside the first.
-r=0
-while [ -e /tmp/taylor-greeter-reconnect ] && [ "$r" -lt 3 ]; do
+# Her monitor waking at the login screen leaves /tmp/taylor-greeter-woke (see wake() in shell.qml: Qt's memory clean-up
+# jams once a screen's scene is dropped, 2026-11-30): a fresh scene starts at once, at the stars. Each night of sleep is
+# one, so these are not counted against the 3; the latest one's log is kept as taylor-greeter-scene-woke.log.
+r=0; w=0
+while { [ -e /tmp/taylor-greeter-reconnect ] && [ "$r" -lt 3 ]; } || { [ -e /tmp/taylor-greeter-woke ] && [ "$w" -lt 500 ]; }; do
+    if [ -e /tmp/taylor-greeter-woke ]; then
+        w=$((w + 1)); kde=0; grep -q kde /tmp/taylor-greeter-woke && kde=1; rm -f /tmp/taylor-greeter-woke /tmp/taylor-greeter-reconnect
+        echo "$(cut -d' ' -f1 /proc/uptime) fresh login scene (her screen came back, $w)" >> /tmp/taylor-greeter-times.log
+        TAYLOR_GREETER_WOKE=1 TAYLOR_GREETER_KDE=$kde QSG_RENDER_LOOP=threaded quickshell -p /usr/share/taylor-os/greeter > /tmp/taylor-greeter-scene-woke.log 2>&1
+        continue
+    fi
     r=$((r + 1)); rm -f /tmp/taylor-greeter-reconnect
     echo "$(cut -d' ' -f1 /proc/uptime) fresh login scene $r (greetd lost the sign-in)" >> /tmp/taylor-greeter-times.log
     TAYLOR_GREETER_RECONNECT=1 QSG_RENDER_LOOP=threaded quickshell -p /usr/share/taylor-os/greeter > /tmp/taylor-greeter-scene-$r.log 2>&1
