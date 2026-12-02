@@ -57,6 +57,58 @@ if s.count(old) != 1:
 open(p, "w").write(s.replace(old, new))
 print("hyprbars: TAYLOR OS press patch applied")
 PY
+  # TAYLOR OS patch 2 (2026-12-01, her report "the minimize button doesn't always work"): an app that draws its own title bar
+  # (Edge, Firefox, Chrome, Steam, Ghostty) asks to be minimised through the window protocol, and Hyprland 0.57 drops that
+  # request: CWindow::onUpdateState passes on full screen and maximise only, so no window.minimize event ever fires (tested
+  # 2026-12-01 in a nested Hyprland: a GTK 3 and a GTK 4 window each asked, no event, nothing on the event socket). Here the
+  # plugin listens to each window's own state requests and, on a minimise request, fires the same window.minimize event a
+  # taskbar's minimise fires (ForeignToplevelWlr.cpp), which windows.lua already answers by minimising the window.
+  # Only listens and emits: no Hyprland function is replaced. The build stops if the patch no longer applies.
+  python3 - hyprland-plugins-0.57.0/hyprbars/main.cpp <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read()
+inc = '#include <hyprland/src/state/MonitorState.hpp>\n'
+init = 'APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {\n'
+lis = '    static auto P3 = Event::bus()->m_events.window.updateRules.listen([&](PHLWINDOW w) { onUpdateWindowRules(w); });\n'
+for need in (inc, init, lis):
+    if s.count(need) != 1:
+        sys.exit("hyprbars: the TAYLOR OS minimise patch no longer applies")
+s = s.replace(inc, inc + '#include <hyprland/src/desktop/view/window/WindowBackend.hpp>\n#include <unordered_map>\n')
+s = s.replace(init, r"""// TAYLOR OS: an app's own minimise button (see hyprbars-stage.sh, patch 2)
+struct STaylorMinWatch {
+    PHLWINDOWREF        window;
+    CHyprSignalListener listener;
+};
+static std::unordered_map<void*, STaylorMinWatch> g_taylorMin;
+
+static void taylorWatchMinimize(PHLWINDOW w) {
+    if (!w)
+        return;
+    const auto IT = g_taylorMin.find(w.get());
+    if (IT != g_taylorMin.end() && IT->second.window.lock() == w)
+        return;
+    PHLWINDOWREF ref = w;
+    g_taylorMin[w.get()] = {ref, w->backend().m_events.stateRequest.listen([ref](const Desktop::View::SBackendStateRequest& req) {
+                                const auto W = ref.lock();
+                                if (!W || !W->mapped() || !req.minimized.has_value() || !req.minimized.value())
+                                    return;
+                                Event::bus()->m_events.window.minimize.emit(W, true);
+                            })};
+}
+
+static void taylorForgetGone() {
+    std::erase_if(g_taylorMin, [](const auto& kv) { return kv.second.window.expired(); });
+}
+
+""" + init)
+s = s.replace(lis, lis + """    static auto PTAYLOR1 = Event::bus()->m_events.window.open.listen([&](PHLWINDOW w) { taylorWatchMinimize(w); });
+    static auto PTAYLOR2 = Event::bus()->m_events.window.destroy.listen([&](PHLWINDOWREF) { taylorForgetGone(); });
+    for (auto& w : Desktop::windowState()->windows())
+        taylorWatchMinimize(w);
+""")
+open(p, "w").write(s)
+print("hyprbars: TAYLOR OS minimise patch applied")
+PY
   tar czf v0.57.0.tar.gz hyprland-plugins-0.57.0
   rm -rf hyprland-plugins-0.57.0 )
 dnf5 -y builddep "$TOP/SPECS/hyprland-plugins.spec"

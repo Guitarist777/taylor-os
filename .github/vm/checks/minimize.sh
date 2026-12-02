@@ -2,7 +2,7 @@
 # with its icon and title; a click on a chip brings that window back where it was. Minimise and the chips are clicked
 # with the real mouse, as she would.
 . .github/vm/checks/lib.sh
-expect minimize 9
+expect minimize 13
 W=1280; HH=800
 BTNOF() { echo "hyprctl -j clients | python3 -c 'import json,sys; c=[c for c in json.load(sys.stdin) if c[\"class\"]==\"$1\"]; x,y=c[0][\"at\"]; w,h=c[0][\"size\"]; print(\"BTN\", x+w-10-32-16-8, y-15)' 2>/dev/null"; }
 WSOF="hyprctl -j clients | python3 -c 'import json,sys; d={c[\"class\"]: c[\"workspace\"][\"name\"] for c in json.load(sys.stdin)}; print(\"WS\", d.get(\"mintest1\"), d.get(\"mintest2\"))'"
@@ -53,4 +53,20 @@ vm minimize-back-all \
   "$(ok '...and the chips are gone' "$CHIPS | grep -q none")" \
   "$(ok 'the desktop shell logged no errors from the chips' "! timeout 8 quickshell log --pid \$(pgrep -u tester -x quickshell | head -1) 2>&1 | grep -iE 'Minimized.qml.*(error|TypeError|ReferenceError)'")" \
   "$WSOF" "timeout 8 quickshell log --pid \$(pgrep -u tester -x quickshell | head -1) 2>&1 | grep -iE 'minimized|Minimized.qml' | tail -8"
-vm minimize-end "pkill -f 'kitty --class mintest'; true"
+# an app's OWN minimise button (her report 2026-12-01: "the minimize button doesn't always work"): Edge, Firefox, Chrome,
+# Steam and Ghostty draw their own bar, and Hyprland dropped their minimise request; the title-bar plugin now passes it on
+# (hyprbars-stage.sh, patch 2). One window on Wayland (as Edge), one through XWayland (as Steam), each pressing its own.
+OWNAPP=$(gzip -9c .github/vm/checks/ownmin_app.py | base64 -w0)
+WSOWN="hyprctl -j clients | python3 -c 'import json,sys; d={c[\"class\"]: c[\"workspace\"][\"name\"] for c in json.load(sys.stdin)}; print(\"WSOWN\", d.get(\"ownminwl\"), d.get(\"ownminx\"))'"
+vm minimize-own \
+  "echo $OWNAPP | base64 -d | gunzip > /tmp/ownmin.py && echo app-ok" \
+  "hyprctl eval 'hl.exec_cmd(\"env GDK_BACKEND=wayland python3 /tmp/ownmin.py ownminwl\")'; hyprctl eval 'hl.exec_cmd(\"env GDK_BACKEND=x11 python3 /tmp/ownmin.py ownminx\")'; sleep 2" \
+  "$WSOWN" \
+  "$(ok 'both windows open on her desktop first' "$WSOWN | grep -qx 'WSOWN 1 1'")" \
+  "sleep 6" \
+  "$(ok 'a Wayland app pressing its own minimise is minimised (as Edge)' "$WSOWN | grep -qE '^WSOWN special:taylor-minimized '")" \
+  "$(ok 'an X11 app pressing its own minimise is minimised (as Steam)' "$WSOWN | grep -qE ' special:taylor-minimized\$'")" \
+  "$(ok '...and they wait as chips at the bottom middle' "$CHIPS | grep -qv none")" \
+  "$WSOWN" "$CHIPS" "hyprctl repl 'taylor.tail()' | tail -6"
+shot minimize-5-own
+vm minimize-end "pkill -f '[k]itty --class mintest'; pkill -f '[o]wnmin.py'; true"
