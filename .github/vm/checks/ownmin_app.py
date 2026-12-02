@@ -12,6 +12,7 @@ from gi.repository import GLib, Gtk
 
 GLib.set_prgname(sys.argv[1])
 w = Gtk.Window(title="Own minimise " + sys.argv[1])
+w.set_wmclass(sys.argv[1], sys.argv[1])   # X11 takes its class from here (else "Ownmin.py", from the file name: VM run 46801538809)
 w.set_default_size(420, 260)
 w.add(Gtk.Label(label="this window minimises itself"))
 w.show_all()
