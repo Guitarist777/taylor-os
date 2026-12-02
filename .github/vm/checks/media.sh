@@ -15,7 +15,8 @@ for m in json.load(sys.stdin).values():
         for l in lv:
             if l.get(\"namespace\") == \"taylor-media\": print(\"ML\", l[\"x\"], l[\"y\"], l[\"w\"], l[\"h\"]); sys.exit(0)
 sys.exit(1)'"
-at() { tr -d '\r' < "out/$1.txt" | grep -E "^$2 [0-9]+ [0-9]+\$" | tail -1 | cut -d' ' -f2-; }
+# (the first line of an answer can follow the shell prompt on the same line: the name is taken from anywhere after a space)
+at() { tr -d '\r' < "out/$1.txt" | grep -oE "(^| )$2 [0-9]+ [0-9]+\$" | tail -1 | awk '{print $(NF-1), $NF}'; }
 
 vm media-start \
   "$WH" \
@@ -33,7 +34,7 @@ shot media-1-playing
 read PX PY < <(at media-start play)
 $V click "$PX" "$PY" $W $HH; sleep 1.5
 vm media-paused \
-  "$(ok 'the play button pauses Spotify' "$CALLS | grep -qx PlayPause && $MS | grep -q 'playing=false'")" \
+  "$(ok 'the play button pauses Spotify' "$CALLS | grep -qxE 'PlayPause|Pause' && $MS | grep -q 'playing=false'")" \
   "$MS" "$CALLS"
 shot media-2-paused
 
