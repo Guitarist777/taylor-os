@@ -21,7 +21,17 @@ at() { tr -d '\r' < "out/$1.txt" | grep -oE "(^| )$2 [0-9]+ [0-9]+\$" | tail -1 
 vm media-start \
   "$WH" \
   "echo $HELPER | base64 -d | gunzip > /tmp/m.py && echo helper-ok" \
-  "$(ok 'the card is on the desktop, bottom right, above the tray' "$LAYER | python3 -c 'import sys; v=sys.stdin.read().split(); x,y,w,h=map(int,v[1:5]); sys.exit(0 if w == 420 and h == 148 and abs(x + w - ($W - 40)) <= 2 and abs(y + h - ($HH - 130)) <= 2 else 1)'")" \
+  "$(ok 'the card is on the desktop, above the tray, in a bottom corner clear of the quote' "hyprctl -j layers | python3 -c 'import json,sys
+L={}
+for m in json.load(sys.stdin).values():
+    for lv in m.get(\"levels\", {}).values():
+        for l in lv: L[l[\"namespace\"]]=l
+c=L[\"taylor-media\"]; q=L.get(\"taylor-quote\")
+corner = abs(c[\"x\"] - 40) <= 2 or abs(c[\"x\"] + c[\"w\"] - ($W - 40)) <= 2
+above = abs(c[\"y\"] + c[\"h\"] - ($HH - 130)) <= 2
+clear = not q or c[\"x\"] >= q[\"x\"] + q[\"w\"] or c[\"x\"] + c[\"w\"] <= q[\"x\"] or c[\"y\"] >= q[\"y\"] + q[\"h\"] or c[\"y\"] + c[\"h\"] <= q[\"y\"]
+print(\"CARD\", c[\"x\"], c[\"y\"], c[\"w\"], c[\"h\"], \"QUOTE\", q and (q[\"x\"], q[\"y\"], q[\"w\"], q[\"h\"]))
+sys.exit(0 if c[\"w\"] == 420 and c[\"h\"] == 148 and corner and above and clear else 1)'")" \
   "$(ok 'with Spotify closed it says nothing is playing' "$MS | grep -q '^player=none title= '")" \
   "$BUS; rm -f /tmp/media-calls.log /tmp/media-other.log; setsid nohup python3 /tmp/m.py /tmp/media-other.log /tmp/mcover.png firefox Firefox >/dev/null 2>&1 & sleep 3; cat /tmp/media-other.log" \
   "$(ok 'a browser playing a video does not take the card (Spotify only)' "$MS | grep -q '^player=none '")" \

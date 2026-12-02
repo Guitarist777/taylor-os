@@ -8,13 +8,21 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import Quickshell.Services.Mpris
 import QtQuick
+import "dial_draw.js" as Dial
 
 PanelWindow {
     id: win
     property QtObject theme
     property real arrive: 1           // her arrival after signing in (shell.qml): 0 hidden, 1 in place
-    anchors { bottom: true; right: true }
-    margins { bottom: 130; right: 40 }   // above the tray (52 high, 14 up) and the recording pill over it (40 high)
+    // Bottom right, above the tray (52 high, 14 up) and the recording pill over it (40 high). On a screen too small for that
+    // corner to clear the quote under the dial (Quote.qml: centred on the dial, at least 460 wide), it goes to the bottom left
+    // instead, which is empty: on 1280 x 800 the card covered the quote's heart and skip (VM run 46807751158). Her 2560 x 1440
+    // keeps it on the right.
+    readonly property var sp: Dial.spot(screen ? screen.width : 1920, screen ? screen.height : 1080)
+    readonly property real quoteRight: sp.x + Math.max(Math.round(170 * sp.k), 460) / 2
+    readonly property bool onLeft: (screen ? screen.width : 1920) - 40 - implicitWidth < quoteRight + 16
+    anchors { bottom: true; right: !onLeft; left: onLeft }
+    margins { bottom: 130; right: 40; left: 40 }
     implicitWidth: 420
     implicitHeight: 148
     color: "transparent"
@@ -73,7 +81,7 @@ PanelWindow {
         id: card
         anchors.fill: parent
         opacity: win.arrive
-        transform: Translate { x: (1 - win.arrive) * 80 }   // slides in from the right
+        transform: Translate { x: (1 - win.arrive) * (win.onLeft ? -80 : 80) }   // slides in from its own side
         radius: 22
         color: win.theme.glass
         border.color: win.theme.line
@@ -226,7 +234,7 @@ PanelWindow {
         const add = (n, it, fx) => {
             if (!it || !it.visible) return;
             const p = it.mapToItem(win.contentItem, it.width * (fx === undefined ? 0.5 : fx), it.height / 2);
-            out.push(n + " " + Math.round(win.screen.width - win.margins.right - win.width + p.x) + " " + Math.round(win.screen.height - win.margins.bottom - win.height + p.y));
+            out.push(n + " " + Math.round((win.onLeft ? win.margins.left : win.screen.width - win.margins.right - win.width) + p.x) + " " + Math.round(win.screen.height - win.margins.bottom - win.height + p.y));
         };
         for (let i = 0; i < ctl.children.length; i++) { const k = ctl.children[i]; if ((k.objectName || "").indexOf("btn-") === 0) add(k.objectName.slice(4), k); }
         add("seek75", bar, 0.75); add("card", card);
