@@ -279,6 +279,13 @@ ShellRoot {
         function places(): string { return quoteW.places(); }
     }
     ClockCard { screen: root.mainScreen; theme: root.c; arrive: root.arriveU; greetName: quoteW.greetName }
+    // the Spotify card, bottom right on the wallpaper (her mockup and picks 2026-12-01): cover, song, a progress line to click, back / play / next
+    MediaCard { id: mediaW; screen: root.mainScreen; theme: root.c; arrive: root.arriveU }
+    IpcHandler {
+        target: "media"
+        function state(): string { return mediaW.state(); }
+        function places(): string { return mediaW.places(); }
+    }
     // her mixer: the quick view on the desktop and the Mixer window (ipc target "mixer": open / toggle)
     Mixer { screen: root.mainScreen; theme: root.c; visible: root.mixerShown && Prefs.mixerWidget; arrive: root.arriveU; onOpenMixer: mixerWindow.open = true }
     MixerWindow { id: mixerWindow }
