@@ -29,7 +29,7 @@ PanelWindow {
     }
     function recent() {
         // the desktop's own windows stay out, except her Viewer's (a picture or video; its title ends in " — Viewer")
-        const all = ToplevelManager.toplevels.values.filter((t) => !/^(org\.)?quickshell$/i.test(t.appId || "") || / \u2014 Viewer$/.test(t.title || ""));
+        const all = ToplevelManager.toplevels.values.filter((t) => !/^(org\.)?quickshell$/i.test(t.appId || "") || / \u2014 (Viewer|Files)$/.test(t.title || ""));      // and her Files (2026-12-03)
         const known = order.filter((t) => all.indexOf(t) >= 0);
         return known.concat(all.filter((t) => known.indexOf(t) < 0));
     }
@@ -127,7 +127,7 @@ PanelWindow {
                     required property var modelData
                     required property int index
                     readonly property bool on: index === sw.sel
-                    readonly property var entry: DesktopEntries.heuristicLookup(/ \u2014 Viewer$/.test(modelData.title || "") ? "taylor-viewer" : (modelData.appId || ""))
+                    readonly property var entry: DesktopEntries.heuristicLookup(/ \u2014 Viewer$/.test(modelData.title || "") ? "taylor-viewer" : / \u2014 Files$/.test(modelData.title || "") ? "taylor-files" : (modelData.appId || ""))
                     width: strip.cell; height: strip.cell
                     Rectangle {
                         anchors.fill: parent

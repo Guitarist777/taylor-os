@@ -3,6 +3,8 @@
 [Default Applications]
 # (Bazzite's own line, kept)
 application/vnd.flatpak.ref=io.github.kolunmi.Bazaar.desktop
+# (2026-12-03) folders open in her Files (taylor-files.desktop); they opened in the terminal (kitty's own .desktop claims folders)
+inode/directory=taylor-files.desktop;
 image/png=taylor-viewer.desktop;
 image/jpeg=taylor-viewer.desktop;
 image/webp=taylor-viewer.desktop;

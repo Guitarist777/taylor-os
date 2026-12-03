@@ -149,15 +149,15 @@ def key_combo(combo):
     qmp("send-key", {"keys": [{"type": "qcode", "data": k} for k in combo.split("-")]})
 
 
-def click(x, y, width, height):
-    """Left-click at screen pixel (x, y). Needs the virtual PC's usb-tablet (an absolute pointer)."""
+def click(x, y, width, height, button="left"):
+    """Click at screen pixel (x, y) (left, or "right"). Needs the virtual PC's usb-tablet (an absolute pointer)."""
     ax = round(x * 32767 / (width - 1))
     ay = round(y * 32767 / (height - 1))
     qmp("input-send-event", {"events": [{"type": "abs", "data": {"axis": "x", "value": ax}},
                                         {"type": "abs", "data": {"axis": "y", "value": ay}}]})
     time.sleep(0.4)
     for down in (True, False):
-        qmp("input-send-event", {"events": [{"type": "btn", "data": {"down": down, "button": "left"}}]})
+        qmp("input-send-event", {"events": [{"type": "btn", "data": {"down": down, "button": button}}]})
         time.sleep(0.15)
 
 
@@ -225,6 +225,8 @@ if __name__ == "__main__":
         hold(a[1], a[2], float(a[3]))
     elif a[0] == "click":
         click(int(a[1]), int(a[2]), int(a[3]), int(a[4]))
+    elif a[0] == "rclick":
+        click(int(a[1]), int(a[2]), int(a[3]), int(a[4]), "right")
     elif a[0] == "dclick":
         dclick(int(a[1]), int(a[2]), int(a[3]), int(a[4]))
     elif a[0] == "move":

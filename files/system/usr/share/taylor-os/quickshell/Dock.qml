@@ -63,7 +63,7 @@ Scope {
     // icons: names tried in her set first (then breeze-dark, breeze, hicolor, as the set itself inherits); desktop:
     // the app's own .desktop, whose Icon= is the last try and which runs it. match: the window's app id (and title).
     readonly property var apps: ({
-        files:     { name: "Files", icons: ["system-file-manager", "org.kde.dolphin"], desktop: "org.kde.dolphin", run: ["dolphin"], match: /^(org\.kde\.)?dolphin$/i },
+        files:     { name: "Files", icons: ["system-file-manager", "org.kde.dolphin"], desktop: "taylor-files", run: ["/usr/libexec/taylor-files"], match: /quickshell/i, andTitle: / \u2014 Files$/ },      // her Files (2026-12-03, her mockup)
         edge:      { name: "Edge", icons: ["microsoft-edge", "com.microsoft.Edge"], desktop: "com.microsoft.Edge", flatpak: "com.microsoft.Edge", match: /^(microsoft-edge|com\.microsoft\.edge|msedge)$/i },
         firefox:   { name: "Firefox", icons: ["firefox", "org.mozilla.firefox"], desktop: "org.mozilla.firefox", flatpak: "org.mozilla.firefox", match: /^(firefox|org\.mozilla\.firefox)$/i },
         chrome:    { name: "Chrome", icons: ["google-chrome", "com.google.Chrome"], desktop: "com.google.Chrome", flatpak: "com.google.Chrome", match: /^(google-chrome|com\.google\.chrome)$/i },

@@ -1,0 +1,12 @@
+#!/bin/sh
+# TAYLOR OS Files (her mockup, 2026-12-01 "this is what i envision"): her folders in their own window (/usr/share/taylor-os/files).
+# It is the default app for folders (taylor-files.desktop, /etc/xdg/mimeapps.list). Takes a folder or a file (its folder opens with
+# it picked out), as a path or a file:// address; nothing opens her home folder.
+f="${1:-$HOME}"
+case "$f" in
+    file://*) f=$(python3 -I -c 'import sys, urllib.parse; print(urllib.parse.unquote(urllib.parse.urlparse(sys.argv[1]).path))' "$f") ;;
+esac
+f=$(realpath -- "$f" 2>/dev/null) || f="$HOME"
+pick=""
+if [ ! -d "$f" ]; then pick="$f"; f=$(dirname -- "$f"); fi
+TAYLOR_FILES_DIR="$f" TAYLOR_FILES_PICK="$pick" exec quickshell -p /usr/share/taylor-os/files

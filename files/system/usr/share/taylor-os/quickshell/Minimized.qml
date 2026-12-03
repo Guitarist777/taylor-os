@@ -24,6 +24,7 @@ Scope {
 
     function appOf(t) {
         if (/ \u2014 Viewer$/.test(t.title || "")) return "taylor-viewer";      // her Viewer (a quickshell window; its title says so)
+        if (/ \u2014 Files$/.test(t.title || "")) return "taylor-files";        // her Files (2026-12-03), the same way
         return (t.wayland && t.wayland.appId) || (t.lastIpcObject && t.lastIpcObject["class"]) || "";
     }
     function titleOf(t) {

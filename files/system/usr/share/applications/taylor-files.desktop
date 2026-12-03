@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+GenericName=File manager
+Comment=Your folders and files
+Exec=/usr/libexec/taylor-files %u
+Icon=system-file-manager
+Categories=System;FileTools;FileManager;Utility;Core;
+MimeType=inode/directory;
+StartupNotify=false
+Terminal=false
+Keywords=folder;files;explorer;finder;
