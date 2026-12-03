@@ -298,6 +298,24 @@ function T.restoreWanted(w)
     T.dirty = true
 end
 hl.on("window.active", function(w) pcall(T.restoreWanted, w) end)
+-- her Files sets its " — Files" title a moment after it maps, so the open rule above can miss it (VM run
+-- 47059251654: it opened floating at its own size). The first time a Files window is focused with its title it is
+-- maximised here (on focus, and from the tick, in case the title comes after the focus); only once, so her own
+-- "back to its size" stays.
+T.filesSeen = {}
+function T.filesMax(w)
+    w = fresh(w)
+    if not w or not w.address or T.filesSeen[w.address] then return end
+    if not tostring(w.title or ""):find(" — Files$") then return end
+    T.filesSeen[w.address] = true
+    if (w.fullscreen or 0) == 0 then
+        dsp(hl.dsp.window.fullscreen({ window = w, mode = "maximized", action = "set" }))
+        log("Files opened maximised")
+        T.dirty = true
+    end
+end
+hl.on("window.active", function(w) pcall(T.filesMax, w) end)
+hl.on("window.destroy", function(w) if w and w.address then T.filesSeen[w.address] = nil end end)
 
 -- Windows key + arrows, composed the way Windows does it
 local NEXT = {
@@ -588,6 +606,7 @@ local function tick()
                 end
             end
         end
+        if w and T.n % 5 == 0 and T.filesMax then pcall(T.filesMax, w) end   -- her Files, once its title has come
         if T.n % 50 == 0 then        -- every two seconds: her settings file, if it changed
             local txt = readText()
             if txt and txt ~= T.settingsText then
