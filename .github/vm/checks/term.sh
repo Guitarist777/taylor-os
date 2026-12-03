@@ -13,12 +13,12 @@ vm term-colors \
   "$(ok '...and back to TAYLOR' "grep -q '^background #0B0D0C' $CF")" \
   "$KBG"
 vm term-hello \
-  "KITTY_WINDOW_ID=1 script -qc 'bash -i -c true' /dev/null > /tmp/hello.txt 2>&1; cat -v /tmp/hello.txt | head -5" \
+  "KITTY_WINDOW_ID=1 python3 -c 'import pty; pty.spawn([\"bash\", \"-i\", \"-c\", \"true\"])' > /tmp/hello.txt 2>&1; cat -v /tmp/hello.txt | head -5; wc -c < /tmp/hello.txt" \
   "$(ok 'a new terminal says TAYLOR OS, type help' "grep -q 'TAYLOR OS' /tmp/hello.txt && grep -q 'type .*help.* to see what works here' /tmp/hello.txt")" \
   "$(ok '...and not the Bazzite welcome screen' "! grep -q 'Welcome to Bazzite' /tmp/hello.txt")" \
   "$(ok 'help says what works here' "KITTY_WINDOW_ID=1 bash -ic 'help' 2>/dev/null | grep -q 'Copy and paste'")" \
   "$(ok 'help <command> is still the shell s own help' "KITTY_WINDOW_ID=1 bash -ic 'help cd' 2>/dev/null | grep -q '^cd: cd'")" \
-  "$(ok 'outside kitty nothing changes (no TaylorOS line)' "! script -qc 'bash -i -c true' /dev/null 2>&1 | grep -q 'TAYLOR OS'")"
+  "$(ok 'outside kitty nothing changes (no TaylorOS line)' "env -u KITTY_WINDOW_ID python3 -c 'import pty; pty.spawn([\"bash\", \"-i\", \"-c\", \"true\"])' > /tmp/plain.txt 2>&1; [ -s /tmp/plain.txt ] && ! grep -q 'TAYLOR OS' /tmp/plain.txt")"
 vm term-open "hyprctl dispatch exec 'kitty --class termlook' >/dev/null; sleep 4; hyprctl clients | grep -c termlook"
 shot term-1-window
 vm term-end "pkill -u tester -f '[k]itty --class termlook'; true"
