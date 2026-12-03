@@ -526,6 +526,7 @@ local function coverTick(cur)
                     local fs = w.fullscreen or 0
                     if fs >= 2 then top = true; br = true; full = true
                     elseif fs == 1 and T.squared[w.address] then top = true; br = true; mx = true
+                    elseif fs == 1 then br = true     -- a plain maximise (Settings, Files): the clock and tray step away from its corner
                     else
                         local s = T.snaps[w.address]
                         if s and s.zone then

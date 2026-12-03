@@ -2,7 +2,7 @@
 # mouse and keys: open a folder, the path, back, Grid / List, search, copy and paste, rename, a new folder, the trash and
 # putting back, a picture opening in her Viewer, the right-click menu, and the dock's Files.
 . .github/vm/checks/lib.sh
-expect files 19
+expect files 20
 W=1280; HH=800
 FS='$(quickshell ipc --pid $(pgrep -n -f "quickshell -p /usr/share/taylor-os/files") call files state)'
 FWIN="hyprctl -j clients | python3 -c 'import json,sys; c=[c for c in json.load(sys.stdin) if c[\"title\"].endswith(\" — Files\")]; print(\"FWIN\", *([c[0][\"at\"][0], c[0][\"at\"][1], c[0][\"size\"][0], c[0][\"size\"][1]] if c else [\"none\"]))'"
@@ -26,6 +26,7 @@ vm files-start \
   "$(ok '...showing that folder, its 5 things, and the drives' "echo $FS | grep -q 'dir=/home/tester/ftest ' && echo $FS | grep -q 'count=5 ' && echo $FS | grep -q 'drives=Internal:' && ! echo $FS | grep -q 'drives=.*,Var:'")" \
   "$FWIN" "echo $FS"
 s=$(screen files-start); [ -n "$s" ] && { W=${s% *}; HH=${s#* }; }
+vm files-tray "$(ok 'the clock and tray step away from its corner (it is maximised)' "sleep 1; hyprctl layers | grep -q 'namespace: taylor-dock' && ! hyprctl layers | grep -q 'namespace: taylor-tray'")" "hyprctl layers | grep -o 'namespace: [a-z-]*'"
 shot files-1-grid
 
 dclick Docs

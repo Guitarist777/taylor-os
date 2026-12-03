@@ -1,3 +1,4 @@
+//@ pragma IconTheme Slot-Dark-Icons
 // TAYLOR OS Files: her folders and files in their own window, in her colours (her mockup, 2026-12-01: "this is what i envision").
 // taylor-files [FOLDER | FILE] opens it (it is the default for folders; the dock's Files opens it at home).
 //
