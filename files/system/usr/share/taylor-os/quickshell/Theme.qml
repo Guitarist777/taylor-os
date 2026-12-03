@@ -26,8 +26,10 @@ Singleton {
         slate:  { bg: "#2F3033", panel: "#38393D", window: "#303135", text: "#F2F2F0", text2: "#D8D8D4", muted: "#AEAEA8", accent: "#8FB5A1", soft: "#8FB5A1", star: "#E4EEE8", ink: "#141A17" }
     })
     readonly property var s: table[scheme]
-    onSchemeChanged: console.info("taylor-theme: " + scheme)
-    Component.onCompleted: console.info("taylor-theme: " + scheme)
+    onSchemeChanged: { console.info("taylor-theme: " + scheme); termColors(); }
+    Component.onCompleted: { console.info("taylor-theme: " + scheme); termColors(); }
+    // the terminal wears the scheme too (her mockup, 2026-12-03): taylor-term-colors writes kitty's colours and open terminals reload them
+    function termColors() { Quickshell.execDetached(["/usr/libexec/taylor-term-colors", scheme]); }
 
     readonly property color bg: scheme === "slate" ? slateBg : s.bg
     readonly property color panel: s.panel

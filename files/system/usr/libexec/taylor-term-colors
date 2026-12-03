@@ -1,0 +1,38 @@
+#!/usr/bin/bash
+# TaylorOS terminal colours (2026-12-03, her mockup "this is what i envision"): the terminal wears the desktop's colour scheme.
+# The desktop (Theme.qml) runs this whenever the scheme changes: it writes the colours for kitty to read
+# (/etc/xdg/kitty/kitty.conf includes the file) and asks every open kitty to read its settings again, so open terminals change too.
+#   taylor-term-colors taylor|quiet|night|slate
+set -u
+scheme="${1:-taylor}"
+dir="${TAYLOR_TERM_DIR:-$HOME/.local/state/taylor-os}"   # kitty.conf includes ${HOME}/.local/state/taylor-os/kitty-colors.conf
+out="$dir/kitty-colors.conf"
+mkdir -p "$dir"
+case "$scheme" in
+  quiet)
+    bg=F4F2EC fg=1C1C1A cur=3F6152 selbg=C9D6CF selfg=1C1C1A
+    c=(F4F2EC B5523C 3F6152 8A6D1E 3B6A8C 7D4E8A 2F7A72 3A3A36  9A9890 C4644D 4E7A66 A08128 4A7FA6 92609F 3A9087 1C1C1A) ;;
+  night)
+    bg=1C1C1A fg=F2F1ED cur=8FB5A1 selbg=3A4A42 selfg=F2F1ED
+    c=(262623 D9826B 8FB5A1 D8C27A 7FA8C9 B596C2 79B8AE D6D4CE  5A5953 E79C88 B4D3C3 E9D9A0 A3C2DB CDB2D7 9FD0C8 F2F1ED) ;;
+  slate)
+    bg=2F3033 fg=F2F2F0 cur=8FB5A1 selbg=4A5450 selfg=F2F2F0
+    c=(38393D D9826B 8FB5A1 D8C27A 7FA8C9 B596C2 79B8AE D8D8D4  64656A E79C88 B4D3C3 E9D9A0 A3C2DB CDB2D7 9FD0C8 F2F2F0) ;;
+  *)
+    bg=0B0D0C fg=EDEFEE cur=4FB386 selbg=1F3A2D selfg=EDEFEE
+    c=(121413 D9826B 4FB386 D8C27A 6FA3C7 B48CC0 5FB8AE C8CCCA  4A504D E79C88 A8E3C6 E9D9A0 9CC3DE CDAED6 95D5CD EDEFEE) ;;
+esac
+tmp="$out.new"
+{
+  echo "# written by taylor-term-colors ($scheme); the desktop rewrites it when the colour scheme changes"
+  echo "background #$bg"
+  echo "foreground #$fg"
+  echo "cursor #$cur"
+  echo "selection_background #$selbg"
+  echo "selection_foreground #$selfg"
+  echo "url_color #$cur"
+  for i in "${!c[@]}"; do echo "color$i #${c[$i]}"; done
+} > "$tmp" && mv -f "$tmp" "$out"
+# open terminals read their settings again (SIGUSR1 is kitty's own "reload config")
+pkill -USR1 -x kitty 2>/dev/null
+exit 0
