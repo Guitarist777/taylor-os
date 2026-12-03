@@ -6,7 +6,7 @@ f="${1:-$HOME}"
 case "$f" in
     file://*) f=$(python3 -I -c 'import sys, urllib.parse; print(urllib.parse.unquote(urllib.parse.urlparse(sys.argv[1]).path))' "$f") ;;
 esac
-f=$(realpath -- "$f" 2>/dev/null) || f="$HOME"
+f=$(realpath -s -- "$f" 2>/dev/null) || f="$HOME"     # -s: keep /home/... as it is written (no /var/home), so Home is Home
 pick=""
 if [ ! -d "$f" ]; then pick="$f"; f=$(dirname -- "$f"); fi
 TAYLOR_FILES_DIR="$f" TAYLOR_FILES_PICK="$pick" exec quickshell -p /usr/share/taylor-os/files

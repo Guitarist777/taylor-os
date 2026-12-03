@@ -23,7 +23,7 @@ vm files-start \
   "$(ok 'folders open in her Files by default' "xdg-mime query default inode/directory | grep -qx taylor-files.desktop")" \
   "export WAYLAND_DISPLAY=\$(cd \"\$XDG_RUNTIME_DIR\" && ls wayland-? 2>/dev/null | head -1); (setsid xdg-open ~/ftest >/dev/null 2>&1 &); sleep 5" \
   "$(ok 'a folder opens in the Files window (not a terminal)' "$FWIN | grep -q 'FWIN [0-9]' && ! pgrep -u tester -x kitty >/dev/null")" \
-  "$(ok '...showing that folder, its 4 things, and the drives' "echo $FS | grep -q 'dir=/home/tester/ftest ' && echo $FS | grep -q 'count=4 ' && echo $FS | grep -q 'drives=Internal:'")" \
+  "$(ok '...showing that folder, its 5 things, and the drives' "echo $FS | grep -q 'dir=/home/tester/ftest ' && echo $FS | grep -q 'count=5 ' && echo $FS | grep -q 'drives=Internal:' && ! echo $FS | grep -q 'drives=.*,Var:'")" \
   "$FWIN" "echo $FS"
 s=$(screen files-start); [ -n "$s" ] && { W=${s% *}; HH=${s#* }; }
 shot files-1-grid
@@ -42,7 +42,7 @@ click footer
 $V type rep; sleep 1.2
 vm files-search "$(ok 'typing searches the folder' "echo $FS | grep -q 'search=rep ' && echo $FS | grep -q 'count=1 '")" "echo $FS"
 $V key esc; sleep 1
-vm files-search-off "$(ok 'Esc clears the search' "echo $FS | grep -q 'search= ' && echo $FS | grep -q 'count=4 '")" "echo $FS"
+vm files-search-off "$(ok 'Esc clears the search' "echo $FS | grep -q 'search= ' && echo $FS | grep -q 'count=5 '")" "echo $FS"
 
 click notes.txt
 $V key ctrl-c; sleep 0.8; $V key ctrl-v; sleep 2

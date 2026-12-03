@@ -47,7 +47,7 @@ elif cmd == "dockxy":
     d = [o for o in layers(True) if o["namespace"] == "taylor-dock"][0]
     print("DOCKXY", d["x"] + 8 + 48 + 4 + 24, d["y"] + 28)
 elif cmd == "maxed":
-    cs = [c for c in hj("clients") if re.search(sys.argv[2], c.get("class") or "", re.I)]
+    cs = [c for c in hj("clients") if re.search(sys.argv[2], (c.get("class") or "") + " " + (c.get("title") or ""), re.I)]      # class or title (her Files is known by its title)
     for c in cs: print("info: maxed?", c.get("class"), rect(c), "fullscreen", c.get("fullscreen"))
     sys.exit(0 if cs and all(c.get("fullscreen") == 1 and rect(c)[1] >= Y + 60 for c in cs) else 1)
 elif cmd == "settings":

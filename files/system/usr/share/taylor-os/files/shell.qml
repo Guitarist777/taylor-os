@@ -35,8 +35,10 @@ ShellRoot {
     readonly property string sans: "Manrope"
 
     readonly property string home: Quickshell.env("HOME") || "/"
+    // /home is /var/home on this system: a folder handed over as /var/home/... is shown under /home/... (so Home is Home)
+    function tidy(p) { const h = home, alt = "/var" + home; return (p === alt || p.indexOf(alt + "/") === 0) ? h + p.slice(alt.length) : p; }
     readonly property string trashDir: home + "/.local/share/Trash/files"
-    property string dir: Quickshell.env("TAYLOR_FILES_DIR") || home
+    property string dir: tidy(Quickshell.env("TAYLOR_FILES_DIR") || home)
     property string pick: Quickshell.env("TAYLOR_FILES_PICK") || ""
     property var hist: [dir]
     property int hi: 0
@@ -89,6 +91,7 @@ ShellRoot {
     function go(p, keepHist) {
         if (!p) return;
         if (p !== "/") p = p.replace(/\/+$/, "");
+        p = tidy(p);
         if (p === dir) return;
         if (!keepHist) { hist = hist.slice(0, hi + 1).concat([p]); hi = hist.length - 1; }
         search = ""; searchBox.text = ""; setSel({}); anchorName = "";
@@ -259,7 +262,7 @@ ShellRoot {
         id: look
         running: true
         command: ["sh", "-c", 'for p in "$@"; do [ -d "$p" ] && echo "PLACE $p"; done; ' +
-                 'df -B1 --output=size,used,target "$HOME" /var/mnt/* /run/media/"$(id -un)"/* 2>/dev/null | tail -n +2 | sort -u -k3,3 | sed "s/^ */DRIVE /"',
+                 'df -B1 --output=source,size,used,target "$HOME" /var/mnt/* /run/media/"$(id -un)"/* 2>/dev/null | tail -n +2 | awk \'!seen[$1]++\' | sed "s/^ */DRIVE /"',
                  "sh"].concat(root.placeList.map((p) => p.path))
         stdout: StdioCollector {
             onStreamFinished: {
@@ -267,11 +270,11 @@ ShellRoot {
                 for (const l of this.text.split("\n")) {
                     let m = /^PLACE (.+)$/.exec(l);
                     if (m) { h[m[1]] = true; continue; }
-                    m = /^DRIVE\s+(\d+)\s+(\d+)\s+(.+)$/.exec(l);
+                    m = /^DRIVE\s+\S+\s+(\d+)\s+(\d+)\s+(.+)$/.exec(l);     // source size used where; one line per disk (the first, her home's, wins)
                     if (!m) continue;
                     const size = Number(m[1]), used = Number(m[2]), where = m[3];
                     if (size <= 0 || d.some((x) => x.path === where)) continue;
-                    const internal = root.home === where || root.home.indexOf(where + "/") === 0 || where === "/var/home" || where === "/home";
+                    const internal = d.length === 0;          // the first line is the disk her home is on
                     d.push({ name: internal ? "Internal" : root.baseName(where).replace(/^./, (c) => c.toUpperCase()), path: internal ? root.home : where, size: size, used: used, internal: internal });
                 }
                 d.sort((a, b) => (b.internal ? 1 : 0) - (a.internal ? 1 : 0));

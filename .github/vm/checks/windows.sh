@@ -32,8 +32,8 @@ xy=$(tr -d '\r' < out/windows-dockxy.txt | grep -oE 'DOCKXY [0-9]+ [0-9]+' | tai
 $V click ${xy% *} ${xy#* } $W $HH; sleep 6
 shot windows-0-files
 vm windows-files \
-  "$(ok 'a click on the dock still works (Files opens)' "hyprctl -j clients | grep -qi dolphin")" \
-  "$(ok 'Files opens as a plain maximise inside the dock strip' "python3 /tmp/w.py maxed dolphin")" \
+  "$(ok 'a click on the dock still works (Files opens)' "hyprctl clients | grep -q ' — Files'")" \
+  "$(ok 'Files opens as a plain maximise inside the dock strip' "python3 /tmp/w.py maxed ' — Files$'")" \
   "python3 /tmp/w.py info" "hyprctl repl 'taylor.state()'"
 # her ask 2026-11-29, the Windows way: a maximised window dragged down by its title bar comes off at its own size and
 # follows the pointer; dragged back to the top it fills the screen again

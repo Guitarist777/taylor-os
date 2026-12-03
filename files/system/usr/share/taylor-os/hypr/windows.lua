@@ -150,6 +150,8 @@ hl.window_rule({ name = "taylor-float", match = { class = ".*" }, float = true, 
 pcall(function() hl.window_rule({ name = "taylor-no-maximize", match = { class = "^$" }, suppress_event = "maximize" }) end)   -- the 2026-11-21 rule, emptied
 hl.window_rule({ name = "taylor-maximize-files",
     match = { class = [[^(org\.kde\.dolphin|dolphin|systemsettings|org\.kde\.systemsettings)$]] }, maximize = true })
+-- her own Files (2026-12-03, a quickshell window known by its title) opens the same way
+hl.window_rule({ name = "taylor-maximize-taylor-files", match = { class = "(?i).*quickshell.*", title = [[ — Files$]] }, maximize = true })
 -- Her TaylorOS Settings is "one normal window (not full screen)" (her brief's Settings row and the tour): it floats at
 -- its own size, centred (hyprland.lua's taylor-settings rule), so it is not maximised here (coordinator, 2026-11-21).
 
@@ -252,7 +254,7 @@ end
 local PLAIN_MAX = { ["org.kde.dolphin"] = true, dolphin = true, systemsettings = true, ["org.kde.systemsettings"] = true }
 T.squared = T.squared or {}
 function T.maximizeAsked(w)
-    if not w or not w.address or PLAIN_MAX[w.class or ""] then return end
+    if not w or not w.address or PLAIN_MAX[w.class or ""] or tostring(w.title or ""):find(" — Files$") then return end
     local fs = w.fullscreen or 0
     if fs == 1 and not T.squared[w.address] then
         T.squared[w.address] = true
