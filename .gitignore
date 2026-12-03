@@ -4,3 +4,4 @@ cosign.key
 *.private
 .env
 __pycache__/
+.claude/worktrees/
