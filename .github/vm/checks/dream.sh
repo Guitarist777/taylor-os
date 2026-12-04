@@ -9,7 +9,7 @@ LAYER="hyprctl -j layers | python3 -c 'import json,sys; d=json.load(sys.stdin); 
 vm dream-1 \
   "sleep 20" \
   "$(ok 'the dock has Scriptorium, Edge Board and Key Vault after Messages' "$QL | grep -oE 'slots at y=[0-9]+ x=[0-9,]+ \(dial, [a-z, ]+\)' | tail -1 | grep -q 'messages, scriptorium, edgeboard, keyvault, mixer, settings, power)'")" \
-  "$(ok 'the dock loaded with no QML errors' "! $QL | grep -iE 'Dock.qml' | grep -qiE 'error|TypeError|ReferenceError|not defined|Unable'")" \
+  "$(ok 'the dock with her three new apps loaded with no QML errors' "! $QL | grep -iE 'Dock.qml' | grep -qiE 'error|TypeError|ReferenceError|not defined|Unable'")" \
   "$(ok 'the clock card reads the weather into its line' "$QL | grep -E 'taylor-clock: weather ' | tail -1 | grep -qE 'weather [A-Za-z0-9]'")" \
   "$(ok 'the clock card and the music card loaded with no QML errors' "! $QL | grep -iE 'ClockCard.qml|MediaCard.qml|Mixer.qml' | grep -qiE 'error|TypeError|ReferenceError|not defined|Unable'")" \
   "$(ok 'the mixer sits below the taller clock card' "$LAYER")" \
