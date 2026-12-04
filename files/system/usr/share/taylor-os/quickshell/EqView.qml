@@ -205,60 +205,79 @@ Item {
     }
 
     // ---- the presets: a searchable list, by game ----
+    // With SteelSeries Sonar's presets on her PC (MixerFx reads them) there are hundreds, so the list scrolls, each group
+    // wraps, and with nothing typed a group shows its first 30 (the rest are one search away). A channel sees its own:
+    // Game the games, Media and Aux the music and movies, Chat and Mic theirs (the built-in ones show everywhere).
+    readonly property string q: search.text.toLowerCase()
+    function fits(g, p) { return !p.for || p.for === eq.k || (p.for === "media" && (eq.k === "aux" || eq.k === "game")) || (p.for === "game" && eq.k === "media" && g.group !== "Games"); }
+    readonly property var groupsShown: MixerFx.presetGroups().map(g => {
+        const all = g.items.filter(p => eq.fits(g, p) && (p.name.toLowerCase().indexOf(eq.q) >= 0 || g.group.toLowerCase().indexOf(eq.q) >= 0));
+        return { group: g.group, items: eq.q ? all : all.slice(0, 30), more: eq.q ? 0 : Math.max(0, all.length - 30) };
+    }).filter(g => g.items.length > 0)
     Rectangle {
         visible: eq.presetsOpen
         y: 24
         width: parent.width
-        height: plist.height + 18
+        height: Math.min(plist.height + 18, Math.max(160, eq.height - 30))
         color: Theme.window
         border.width: 0
-        Rectangle { width: parent.width; height: 1; color: Theme.line }
-        Rectangle { y: parent.height - 1; width: parent.width; height: 1; color: Theme.line }
-        MouseArea { anchors.fill: parent; onWheel: (w) => { w.accepted = true; } }
-        Column {
-            id: plist
-            x: 4; y: 9
-            width: parent.width - 8
-            spacing: 8
-            Item {
-                width: 220; height: 22
-                TextInput {
-                    id: search
-                    width: parent.width
-                    font.family: Theme.sans; font.pixelSize: 13
-                    color: Theme.text
-                    focus: eq.presetsOpen
-                    onVisibleChanged: if (visible) { text = ""; forceActiveFocus(); }
-                    Text { visible: !search.text; text: "Search games and presets"; font: search.font; color: Theme.muted }
+        clip: true
+        Rectangle { width: parent.width; height: 1; color: Theme.line; z: 2 }
+        Rectangle { y: parent.height - 1; width: parent.width; height: 1; color: Theme.line; z: 2 }
+        Flickable {
+            id: pflick
+            objectName: "presetList"
+            anchors.fill: parent
+            contentHeight: plist.height + 18
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+            Column {
+                id: plist
+                x: 4; y: 9
+                width: pflick.width - 8
+                spacing: 10
+                Item {
+                    width: 220; height: 22
+                    TextInput {
+                        id: search
+                        width: parent.width
+                        font.family: Theme.sans; font.pixelSize: 13
+                        color: Theme.text
+                        focus: eq.presetsOpen
+                        onVisibleChanged: if (visible) { text = ""; forceActiveFocus(); }
+                        onTextChanged: pflick.contentY = 0
+                        Text { visible: !search.text; text: "Search games and presets"; font: search.font; color: Theme.muted }
+                    }
+                    Rectangle { y: 20; width: parent.width; height: 1; color: Theme.line }
                 }
-                Rectangle { y: 20; width: parent.width; height: 1; color: Theme.line }
-            }
-            Repeater {
-                model: MixerFx.presetGroups()
-                delegate: Row {
-                    id: grp
-                    required property var modelData
-                    readonly property var shown: modelData.items.filter(p => p.name.toLowerCase().indexOf(search.text.toLowerCase()) >= 0 || modelData.group.toLowerCase().indexOf(search.text.toLowerCase()) >= 0)
-                    visible: shown.length > 0
-                    spacing: 16
-                    Small { text: grp.modelData.group; width: 70 }
-                    Repeater {
-                        model: grp.shown
-                        delegate: MxWord {
-                            required property var modelData
-                            text: modelData.name
-                            size: 12
-                            chosen: eq.s.pre === modelData.name
-                            onClicked: { MixerFx.usePreset(eq.k, modelData.name); eq.presetsOpen = false; }
+                Repeater {
+                    model: eq.groupsShown
+                    delegate: Column {
+                        id: grp
+                        required property var modelData
+                        width: plist.width
+                        spacing: 6
+                        Small { text: grp.modelData.group }
+                        Flow {
+                            width: parent.width
+                            spacing: 14
+                            Repeater {
+                                model: grp.modelData.items
+                                delegate: MxWord {
+                                    required property var modelData
+                                    text: modelData.name
+                                    size: 12
+                                    chosen: eq.s.pre === modelData.name
+                                    onClicked: { MixerFx.usePreset(eq.k, modelData.name); eq.presetsOpen = false; }
+                                }
+                            }
+                            Small { visible: grp.modelData.more > 0; text: "and " + grp.modelData.more + " more: type a name"; opacity: 0.75 }
                         }
                     }
                 }
+                Small { visible: eq.groupsShown.length === 0; text: "Nothing by that name yet" }
+                Small { text: MixerFx.madeUp; opacity: 0.75; width: plist.width; wrapMode: Text.WordWrap }
             }
-            Small {
-                visible: !MixerFx.presetGroups().some(g => g.items.some(p => p.name.toLowerCase().indexOf(search.text.toLowerCase()) >= 0 || g.group.toLowerCase().indexOf(search.text.toLowerCase()) >= 0))
-                text: "Nothing by that name yet"
-            }
-            Small { text: MixerFx.madeUp; opacity: 0.75 }
         }
     }
 

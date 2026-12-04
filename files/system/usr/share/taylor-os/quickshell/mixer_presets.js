@@ -6,6 +6,27 @@
 .pragma library
 
 var made_up = "Made-up starting points from the design preview, not tuned for these games yet.";
+var from_sonar = "Game, music, chat and mic presets copied from SteelSeries Sonar on your Windows drive.";
+
+// Her own copy of SteelSeries Sonar's presets (2026-12-03, her ask: "cant you just copy steel series's presets for me?"):
+// ~/.config/taylor-os/eq-presets.json, made on her PC from her Windows install; it is SteelSeries' work, so it is never
+// in this image. Each item: name, bands (ten { t, f, g, q }: t 0 Bell, 1 Low shelf, 2 High shelf, 3 Low cut, 4 High
+// cut), match, for (the channel it was made for). MixerFx hands the file over with setExtra(); its presets come first,
+// and a built-in one with the same name is hidden.
+var extra = [];
+function setExtra(groupsIn) { extra = Array.isArray(groupsIn) ? groupsIn : []; }
+function hasExtra() { return extra.length > 0; }
+function all() {
+    if (!extra.length) return groups;
+    var names = {};
+    for (var i = 0; i < extra.length; i++) for (var j = 0; j < extra[i].items.length; j++) names[extra[i].items[j].name] = true;
+    var out = extra.slice();
+    for (var a = 0; a < groups.length; a++) {
+        var items = groups[a].items.filter(function (p) { return !names[p.name]; });
+        if (items.length) out.push({ group: "Built in: " + groups[a].group.toLowerCase(), items: items });
+    }
+    return out;
+}
 
 var groups = [
     { group: "Games", items: [
@@ -24,18 +45,20 @@ var groups = [
 ];
 
 function find(name) {
-    for (var i = 0; i < groups.length; i++)
-        for (var j = 0; j < groups[i].items.length; j++)
-            if (groups[i].items[j].name === name) return groups[i].items[j];
+    var G = all();
+    for (var i = 0; i < G.length; i++)
+        for (var j = 0; j < G[i].items.length; j++)
+            if (G[i].items[j].name === name) return G[i].items[j];
     return null;
 }
 
 // the preset whose game owns this window class / title ("" when none)
 function forWindow(appId, title) {
     var a = String(appId || "").toLowerCase(), t = String(title || "").toLowerCase();
+    var groups = all();
     for (var i = 0; i < groups.length; i++)
         for (var j = 0; j < groups[i].items.length; j++) {
-            var m = groups[i].items[j].match;
+            var m = groups[i].items[j].match || [];
             for (var k = 0; k < m.length; k++)
                 if (a === m[k] || (m[k].indexOf("steam_app_") !== 0 && (a.indexOf(m[k]) >= 0 || t.indexOf(m[k]) >= 0)))
                     return groups[i].items[j].name;

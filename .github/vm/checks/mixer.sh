@@ -16,7 +16,7 @@ SW=${SW:-1280}; SH=${SH:-800}
 for p in "300 600" "320 620" "640 700"; do $V move $p $SW $SH; sleep 0.7; done
 vm mixer-pointer "hyprctl cursorpos"
 
-expect mixer 33
+expect mixer 36
 vm mixer-channels \
   "$(ok 'the mixer channels Game, Chat, Media and Aux exist in PipeWire' "test \$(pw-cli ls Node | grep -cE 'node.name = \"taylor_(game|chat|media|aux)(\\.out)?\"') -eq 8")" \
   "$(ok 'the desktop mixer is on her screen' "hyprctl layers | grep -q taylor-mixer")" \
@@ -108,6 +108,19 @@ vm mixer-follow "WAYLAND_DISPLAY=\$(basename \$(ls /run/user/1000/wayland-* | gr
   "hyprctl -j activewindow | grep -E 'class|fullscreen'" \
   "$(ok 'Follow the game switches Game to the game preset of the full-screen game' "~/mx t \"d['fx']['game']['pre'] == 'Deadlock'\"")" \
   "pkill -f 'class steam_app_1422450'; sleep 2"
+# Her own copy of SteelSeries Sonar's presets (2026-12-03): a presets file in ~/.config/taylor-os is read, its presets come
+# first (a built-in one of the same name is hidden), and a preset's bands are used as made (type, frequency, gain, width).
+# The VM has a stand-in file with made-up presets; hers stays on her PC.
+vm mixer-sonar \
+  "printf '%s' '{\"groups\":[{\"group\":\"Games\",\"items\":[{\"name\":\"Test Arena\",\"for\":\"game\",\"match\":[\"steam_app_999001\"],\"bands\":[{\"t\":3,\"f\":90,\"g\":0,\"q\":0.71},{\"t\":0,\"f\":250,\"g\":3,\"q\":2},{\"t\":0,\"f\":1200,\"g\":4.5,\"q\":1},{\"t\":0,\"f\":2400,\"g\":-2,\"q\":3},{\"t\":0,\"f\":3500,\"g\":5,\"q\":4},{\"t\":0,\"f\":5000,\"g\":2,\"q\":1},{\"t\":2,\"f\":6000,\"g\":3,\"q\":0.71},{\"t\":0,\"f\":8000,\"g\":0,\"q\":0.71},{\"t\":0,\"f\":10000,\"g\":0,\"q\":0.71},{\"t\":4,\"f\":12000,\"g\":0,\"q\":0.71}]},{\"name\":\"Deadlock\",\"for\":\"game\",\"match\":[\"steam_app_1422450\"],\"bands\":[{\"t\":0,\"f\":80,\"g\":4,\"q\":0.71},{\"t\":0,\"f\":120,\"g\":2,\"q\":1},{\"t\":0,\"f\":750,\"g\":2,\"q\":2},{\"t\":0,\"f\":1000,\"g\":2,\"q\":2},{\"t\":0,\"f\":2400,\"g\":3,\"q\":3},{\"t\":0,\"f\":5000,\"g\":3,\"q\":4},{\"t\":0,\"f\":8000,\"g\":2,\"q\":0.71},{\"t\":0,\"f\":10000,\"g\":2,\"q\":0.71},{\"t\":0,\"f\":10000,\"g\":0,\"q\":0.71},{\"t\":0,\"f\":10000,\"g\":0,\"q\":0.71}]}]}]}' > ~/.config/taylor-os/eq-presets.json; sleep 3" \
+  "timeout 8 quickshell log --pid \$(pgrep -u tester -x quickshell | head -1) 2>&1 | grep 'taylor-mixer: presets from SteelSeries' | tail -1" \
+  "$(ok 'her SteelSeries presets file is read' "timeout 8 quickshell log --pid \$(pgrep -u tester -x quickshell | head -1) 2>&1 | grep -q 'taylor-mixer: presets from SteelSeries Sonar: 2'")" \
+  "~/mx q preset game 'Test Arena'; sleep 3" \
+  "$(ok 'a SteelSeries preset sets every band as it was made (type, frequency, gain, width)' "~/mx t \"d['fx']['game']['pre'] == 'Test Arena' and d['fx']['game']['b'][0] == [90, 0, 0.71, 3] and d['fx']['game']['b'][4] == [3500, 5, 4, 0] and d['fx']['game']['b'][6] == [6000, 3, 0.71, 2] and d['fx']['game']['b'][9][3] == 4\" && ~/mx fxcheck game 5")" \
+  "~/mx q preset game Deadlock; sleep 2" \
+  "$(ok 'the SteelSeries Deadlock preset takes the place of the made-up one' "~/mx t \"d['fx']['game']['pre'] == 'Deadlock' and d['fx']['game']['b'][0] == [80, 4, 0.71, 0]\"")" \
+  "~/mx q state | python3 -c \"import json,sys; print(json.load(sys.stdin)['fx']['game']['b'])\"" \
+  "rm -f ~/.config/taylor-os/eq-presets.json; sleep 2"
 
 # ---- step 3: compressor, noise gate, background noise reduction, spatial audio ----
 vm mixer-comp-open "~/mx q sub Compressor; sleep 1" "~/mx at comp:onoff"

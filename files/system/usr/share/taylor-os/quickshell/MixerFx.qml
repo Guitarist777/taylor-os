@@ -16,6 +16,7 @@ pragma Singleton
 // Sound Manager does (GPL-3.0, github.com/loteran/arctis-sound-manager); none of its code is used.
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import QtQuick
 import "mixer_presets.js" as Presets
@@ -95,14 +96,32 @@ Singleton {
         const p = Presets.find(name);
         if (!p) return;
         const s = copy(get(k));
-        s.bands = freqs.map((f, i) => ({ f: f, g: p.gains[i], q: 1.4, t: 0 }));
+        s.bands = p.bands ? p.bands.map(b => ({ f: b.f, g: b.g, q: b.q, t: b.t }))         // SteelSeries': each band as it was made
+                          : freqs.map((f, i) => ({ f: f, g: p.gains[i], q: 1.4, t: 0 }));
         s.tone = [0, 0, 0];
         s.pre = name;
         put(k, s); changed(k);
         console.info("taylor-mixer:", k, "preset", name);
     }
-    function presetGroups() { return Presets.groups; }
-    readonly property string madeUp: Presets.made_up
+    property int presetsRev: 0
+    function presetGroups() { presetsRev; return Presets.all(); }
+    readonly property string madeUp: { presetsRev; return Presets.hasExtra() ? Presets.from_sonar : Presets.made_up; }
+    // her copy of SteelSeries Sonar's presets, when it is on her PC (mixer_presets.js says what it is)
+    FileView {
+        id: sonarFile
+        path: Quickshell.env("HOME") + "/.config/taylor-os/eq-presets.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const j = JSON.parse(text());
+                Presets.setExtra(j.groups || []);
+                console.info("taylor-mixer: presets from SteelSeries Sonar:", (j.groups || []).reduce((n, g) => n + g.items.length, 0));
+            } catch (e) { Presets.setExtra([]); console.info("taylor-mixer: eq-presets.json not read:", e); }
+            fx.presetsRev++;
+        }
+        onLoadFailed: { Presets.setExtra([]); fx.presetsRev++; }
+    }
 
     // ---- the real response (PipeWire's biquad.c, RBJ cookbook) ----
     // magnitude in dB of one band at frequency f
