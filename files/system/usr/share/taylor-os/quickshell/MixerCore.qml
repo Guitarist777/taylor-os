@@ -357,7 +357,7 @@ Singleton {
     property alias saved: store
 
     // for the checks: where things are drawn ("x y" inside their own window; the widget's window sits 40 px from the
-    // left and 138 px from the top of her main screen)
+    // left and 170 px from the top of her main screen, below the clock card)
     property var spots: ({})
     function spot(name, item) { spots[name] = item; }
     function where(name) {

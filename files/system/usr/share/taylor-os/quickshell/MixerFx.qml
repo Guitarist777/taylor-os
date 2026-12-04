@@ -122,6 +122,8 @@ Singleton {
         }
         onLoadFailed: { Presets.setExtra([]); fx.presetsRev++; }
     }
+    // a file that is not there yet is not watched, so look again now and then until it is
+    Timer { interval: 15000; repeat: true; running: !Presets.hasExtra() || fx.presetsRev < 0; onTriggered: sonarFile.reload() }
 
     // ---- the real response (PipeWire's biquad.c, RBJ cookbook) ----
     // magnitude in dB of one band at frequency f

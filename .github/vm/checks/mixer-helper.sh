@@ -33,7 +33,7 @@ EOF
     w=$(q where "$2"); [ -z "$w" ] && { echo "AT none"; exit 1; }
     set -- "$2" $w
     case "$1" in
-      w:*) echo "AT $(( $2 + 40 )) $(( $3 + 138 ))" ;;     # the desktop mixer's own window: 40 from the left, 138 from the top
+      w:*) echo "AT $(( $2 + 40 )) $(( $3 + 170 ))" ;;     # the desktop mixer's own window: 40 from the left, 170 from the top (below the clock card)
       *) hyprctl -j clients | python3 -c "
 import json,sys
 c=[c for c in json.load(sys.stdin) if c.get('title')=='Mixer']
