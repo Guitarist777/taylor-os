@@ -4,10 +4,19 @@
 # a second start only brings the window forward. Otherwise her page in the default browser.
 #   taylor-open-app               her window
 #   taylor-open-app --ask CODE    her window on a question already sent from the launcher (TAYLOR's one-use code)
+#   taylor-open-app --page NAME   one of her pages in its own window: scriptorium or edge-board (her dream brief, 2026-12-03)
 # Prints one line for the desktop's log; nothing of hers.
 app="$HOME/.local/share/taylor-app/taylor"
 url="http://127.0.0.1:8080/"
 ask=""
+page=""
+if [ "${1:-}" = "--page" ]; then
+    case "${2:-}" in
+        scriptorium) page=scriptorium; url="http://127.0.0.1:8080/scriptorium" ;;
+        edge-board)  page=edge-board;  url="http://127.0.0.1:8080/?project=edge-board" ;;
+        *) echo "taylor-open-app: not a page"; exit 2 ;;
+    esac
+fi
 if [ "${1:-}" = "--ask" ]; then
     case "${2:-}" in
         ''|*[!A-Za-z0-9_-]*) echo "taylor-open-app: not a code"; exit 2 ;;
@@ -16,7 +25,9 @@ if [ "${1:-}" = "--ask" ]; then
 fi
 if [ -x "$app" ]; then
     echo "taylor-open-app: the TAYLOR app${ask:+ (an ask)}"
-    if [ -n "$ask" ]; then exec "$app" "--ask=$ask"; else exec "$app"; fi
+    if [ -n "$ask" ]; then exec "$app" "--ask=$ask"; fi
+    if [ -n "$page" ]; then echo "taylor-open-app: the TAYLOR app, $page"; exec "$app" "--open=$page"; fi
+    exec "$app"
 fi
 echo "taylor-open-app: her page in the browser (no TAYLOR app here)${ask:+ (an ask)}"
 exec xdg-open "$url"

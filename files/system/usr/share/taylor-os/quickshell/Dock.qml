@@ -74,6 +74,11 @@ Scope {
                    lutris: "battlenet", need: true, match: /^battle\.net(\.exe)?$/i },
         spotify:   { name: "Spotify", icons: ["spotify", "com.spotify.Client"], desktop: "com.spotify.Client", flatpak: "com.spotify.Client", match: /^(spotify|com\.spotify\.client)$/i },
         messages:  { name: "Messages", tip: "Messages for web", icons: ["taylor-messages"], desktop: "taylor-messages", run: ["/usr/libexec/taylor-open-messages"], match: /messages\.google\.com/i, orTitle: /Messages for web/i },
+        // her own three (her dream brief, 2026-12-03): Scriptorium and Edge Board open in TAYLOR's app, each in its own
+        // window (taylor-open-app --page); Key Vault is her own app, installed for her in ~/.local/share/key-vault
+        scriptorium: { name: "Scriptorium", icons: ["manuskript", "accessories-text-editor"], run: ["/usr/libexec/taylor-open-app", "--page", "scriptorium"], need: true, match: /^taylor$/i, andTitle: /^Scriptorium$/ },
+        edgeboard: { name: "Edge Board", icons: ["kchart", "office-chart-bar"], run: ["/usr/libexec/taylor-open-app", "--page", "edge-board"], need: true, match: /^taylor$/i, andTitle: /^Edge Board$/ },
+        keyvault:  { name: "Key Vault", icons: ["keepassxc", "dialog-password"], run: ["/usr/libexec/taylor-open-keyvault"], need: true, match: /^(key-vault|key vault)$/i },
         mixer:     { name: "Mixer", icons: ["multimedia-volume-control", "audio-card"], match: /quickshell/i, andTitle: /^Mixer$/ },
         settings:  { name: "Settings", icons: ["preferences-system", "systemsettings"], match: /quickshell/i, andTitle: /^Settings$/ },
         // Power's four (things to do, not apps: no window, never "running")
@@ -86,7 +91,8 @@ Scope {
                                      power: ["lock", "sleep", "restart", "shutdown"] })
     readonly property var slots: [
         { id: "files" }, { group: "browser", name: "Browser" }, { id: "terminal" }, { group: "games", name: "Games" },
-        { id: "spotify" }, { id: "messages" }, { id: "mixer" }, { id: "settings" },
+        { id: "spotify" }, { id: "messages" }, { id: "scriptorium" }, { id: "edgeboard" }, { id: "keyvault" },
+        { id: "mixer" }, { id: "settings" },
         { group: "power", name: "Power", sep: true }
     ]
 

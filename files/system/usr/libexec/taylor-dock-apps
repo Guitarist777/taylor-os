@@ -29,6 +29,9 @@ if "battlenet" in slugs: print("battlenet")
 PY
 fi
 [ -s "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/192x192/apps/taylor-messages.png" ] && echo messages-icon
+# Scriptorium and Edge Board open in TAYLOR's app; Key Vault is her own app (installed per user)
+[ -x "${XDG_DATA_HOME:-$HOME/.local/share}/taylor-app/taylor" ] && { echo scriptorium; echo edgeboard; }
+[ -x "${XDG_DATA_HOME:-$HOME/.local/share}/key-vault/key-vault" ] && echo keyvault
 case "$(xdg-settings get default-web-browser 2>/dev/null)" in
     com.microsoft.Edge.desktop|microsoft-edge*.desktop) echo default-browser:edge ;;
     org.mozilla.firefox.desktop|firefox*.desktop)       echo default-browser:firefox ;;

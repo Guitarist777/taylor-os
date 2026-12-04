@@ -122,7 +122,8 @@ PanelWindow {
             anchors { left: art.right; leftMargin: 18; right: parent.right; rightMargin: 20; top: parent.top; topMargin: 18 }
             spacing: 3
             Text {
-                text: "SPOTIFY"
+                objectName: "mediaLabel"
+                text: "NOW PLAYING"          // her dream brief (2026-12-03); the line under the song still says it is Spotify's
                 font.family: win.theme.sans; font.pixelSize: 10; font.letterSpacing: 1.6; font.weight: Font.DemiBold
                 color: win.theme.muted
             }
@@ -137,7 +138,7 @@ PanelWindow {
             Text {
                 objectName: "artist"
                 width: parent.width
-                text: win.has ? (win.player.trackArtist || "") : (win.player ? "Spotify is open: pick something to play" : "Press play to open Spotify")
+                text: win.has ? ((win.player.trackArtist ? win.player.trackArtist + " \u00B7 " : "") + "Spotify") : (win.player ? "Spotify is open: pick something to play" : "Press play to open Spotify")
                 elide: Text.ElideRight
                 font.family: win.theme.sans; font.pixelSize: 12
                 color: win.theme.text2

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Key Vault (her dream brief, 2026-12-03): her own app, the same one she used on Windows, installed for her in
+# ~/.local/share/key-vault (it is hers, so it is not in this image). Its vault stays where it always was, the KeyVault
+# folder in her Google Drive, which ~/KeyVault shows (the key-vault-drive user service). One copy runs: a second
+# start brings the first forward. Prints one line for the desktop's log; nothing of hers.
+app="${XDG_DATA_HOME:-$HOME/.local/share}/key-vault/key-vault"
+if [ -x "$app" ]; then
+    # never open on an empty folder: Drive's KeyVault folder must be showing at ~/KeyVault first (up to 15 s)
+    if [ -f "$HOME/.config/systemd/user/key-vault-drive.service" ] && ! mountpoint -q "$HOME/KeyVault"; then
+        systemctl --user start key-vault-drive.service >/dev/null 2>&1
+        n=0; while [ $n -lt 15 ] && ! mountpoint -q "$HOME/KeyVault"; do sleep 1; n=$((n + 1)); done
+        if ! mountpoint -q "$HOME/KeyVault"; then
+            notify-send -a "Key Vault" "Key Vault" "Can't reach your vault in Google Drive just now. Check the internet and try again." 2>/dev/null
+            echo "taylor-open-keyvault: the Drive folder is not showing"; exit 1
+        fi
+    fi
+    echo "taylor-open-keyvault: Key Vault"
+    exec "$app"
+fi
+echo "taylor-open-keyvault: Key Vault is not installed for this user"
+exit 1

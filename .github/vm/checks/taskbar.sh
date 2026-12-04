@@ -101,7 +101,7 @@ vm taskbar-follow \
 
 # Power (her pick S3, 2026-11-22): the last slot fans out Lock, Sleep, Restart and Shut down; Lock really locks
 LH='s=$(loginctl list-sessions --no-legend | awk '"'"'$3=="tester"{print $1}'"'"' | while read s; do [ "$(loginctl show-session $s -p Seat --value)" = seat0 ] && echo $s; done | head -1); loginctl show-session $s -p LockedHint --value'
-PX=${XS[9]}
+PX=${XS[-1]}           # Power is always the last slot
 $V click "$PX" "$DY" "$SW" "$SH"; sleep 1.2
 shot taskbar-10-power
 vm taskbar-power \

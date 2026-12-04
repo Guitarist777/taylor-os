@@ -14,7 +14,7 @@ PanelWindow {
     property real arrive: 1           // her arrival after signing in (shell.qml): 0 hidden, 1 in place
     signal openMixer()
     anchors { top: true; left: true }
-    margins { top: 40 + 84 + 14; left: 40 }
+    margins { top: 40 + 116 + 14; left: 40 }   // under the clock card (116 tall with its weather line)
     implicitWidth: 250
     implicitHeight: panel.height
     color: "transparent"
