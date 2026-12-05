@@ -116,6 +116,7 @@ Singleton {
             try {
                 const j = JSON.parse(text());
                 Presets.setExtra(j.groups || []);
+                fx.sonarRead = true;
                 console.info("taylor-mixer: presets from SteelSeries Sonar:", (j.groups || []).reduce((n, g) => n + g.items.length, 0));
             } catch (e) { Presets.setExtra([]); console.info("taylor-mixer: eq-presets.json not read:", e); }
             fx.presetsRev++;
@@ -123,7 +124,9 @@ Singleton {
         onLoadFailed: { Presets.setExtra([]); fx.presetsRev++; }
     }
     // a file that is not there yet is not watched, so look again now and then until it is
-    Timer { interval: 15000; repeat: true; running: !Presets.hasExtra() || fx.presetsRev < 0; onTriggered: sonarFile.reload() }
+    // (a plain flag: the presets library's own answer is not something a binding can watch)
+    property bool sonarRead: false
+    Timer { interval: 15000; repeat: true; running: !fx.sonarRead; onTriggered: sonarFile.reload() }
 
     // ---- the real response (PipeWire's biquad.c, RBJ cookbook) ----
     // magnitude in dB of one band at frequency f

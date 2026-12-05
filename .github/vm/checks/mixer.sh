@@ -16,7 +16,7 @@ SW=${SW:-1280}; SH=${SH:-800}
 for p in "300 600" "320 620" "640 700"; do $V move $p $SW $SH; sleep 0.7; done
 vm mixer-pointer "hyprctl cursorpos"
 
-expect mixer 36
+expect mixer 37
 vm mixer-channels \
   "$(ok 'the mixer channels Game, Chat, Media and Aux exist in PipeWire' "test \$(pw-cli ls Node | grep -cE 'node.name = \"taylor_(game|chat|media|aux)(\\.out)?\"') -eq 8")" \
   "$(ok 'the desktop mixer is on her screen' "hyprctl layers | grep -q taylor-mixer")" \
@@ -120,6 +120,8 @@ vm mixer-sonar \
   "~/mx q preset game Deadlock; sleep 2" \
   "$(ok 'the SteelSeries Deadlock preset takes the place of the made-up one' "~/mx t \"d['fx']['game']['pre'] == 'Deadlock' and d['fx']['game']['b'][0] == [80, 4, 0.71, 0]\"")" \
   "~/mx q state | python3 -c \"import json,sys; print(json.load(sys.stdin)['fx']['game']['b'])\"" \
+  "sleep 35" \
+  "$(ok 'once read, the presets file is not read again and again' "[ \$(timeout 8 quickshell log --pid \$(pgrep -u tester -x quickshell | head -1) 2>&1 | grep -c 'taylor-mixer: presets from SteelSeries Sonar') -le 2 ]")" \
   "rm -f ~/.config/taylor-os/eq-presets.json; sleep 2"
 
 # ---- step 3: compressor, noise gate, background noise reduction, spatial audio ----
