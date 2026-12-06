@@ -111,9 +111,11 @@ Singleton {
         id: sonarFile
         path: Quickshell.env("HOME") + "/.config/taylor-os/eq-presets.json"
         watchChanges: true
+        printErrors: false                     // no file is normal on a PC without her SteelSeries copy
         onFileChanged: reload()
         onLoaded: {
             try {
+                if (!text().trim()) return;
                 const j = JSON.parse(text());
                 Presets.setExtra(j.groups || []);
                 fx.sonarRead = true;
@@ -123,10 +125,9 @@ Singleton {
         }
         onLoadFailed: { Presets.setExtra([]); fx.presetsRev++; }
     }
-    // a file that is not there yet is not watched, so look again now and then until it is
-    // (a plain flag: the presets library's own answer is not something a binding can watch)
+    // a file that is not there yet is not watched: it is looked for again whenever the preset list opens (EqView)
     property bool sonarRead: false
-    Timer { interval: 15000; repeat: true; running: !fx.sonarRead; onTriggered: sonarFile.reload() }
+    function reloadPresets() { if (!fx.sonarRead) sonarFile.reload(); }
 
     // ---- the real response (PipeWire's biquad.c, RBJ cookbook) ----
     // magnitude in dB of one band at frequency f

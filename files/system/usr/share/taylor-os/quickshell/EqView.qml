@@ -12,6 +12,7 @@ Item {
     readonly property var s: MixerFx.get(k)
     property int sel: 6
     property bool presetsOpen: false
+    onPresetsOpenChanged: if (presetsOpen) MixerFx.reloadPresets()
     readonly property var cols: [Theme.accent, Theme.mix(Theme.accent, Theme.soft, 0.5), Theme.soft, Theme.mix(Theme.accent, Theme.bg, 0.25)]
 
     // ---- the top line: preset, follow the game, the equalizer on or off ----

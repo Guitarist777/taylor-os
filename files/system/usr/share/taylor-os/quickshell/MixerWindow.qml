@@ -39,6 +39,7 @@ Scope {
         function eq(channel: string, band: int, freq: real, gain: real, q: real): void { MixerFx.setBand(channel, band - 1, freq, gain, q); }
         function eqType(channel: string, band: int): void { MixerFx.cycleType(channel, band - 1); }
         function preset(channel: string, name: string): void { MixerFx.usePreset(channel, name); }
+        function presetsReload(): void { MixerFx.reloadPresets(); }
         function follow(on: bool): void { MixerFx.setFollow("game", on); }
         // the compressor, gate and spatial audio (for the checks): part comp | gate | sp, a value of it
         function part(channel: string, part: string, key: string, value: string): void {
