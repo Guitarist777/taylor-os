@@ -249,6 +249,18 @@ def by_hand(what):
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "flag" and sys.argv[2] in ("on", "off", "status"):
         sys.exit(by_hand(sys.argv[2]))
+    # only the service starts the watcher (no words after the name); anything else is a mistake, never a second watcher
+    # (2026-12-06: a bare `taylor-gamewatch flag` started one beside the service's, which reset gaming mode mid-game)
+    if len(sys.argv) > 1:
+        print("usage: taylor-gamewatch flag on|off|status   (the watcher itself is started by its service)", file=sys.stderr)
+        sys.exit(2)
+    import fcntl
+    _lock = open(os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "taylor-gamewatch.lock"), "w")
+    try:
+        fcntl.flock(_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print("taylor-gamewatch: already watching (one watcher only)", file=sys.stderr)
+        os._exit(0)                                  # leave without the clean-up below: it belongs to the running watcher
     try:
         main()
     except (KeyboardInterrupt, SystemExit):
