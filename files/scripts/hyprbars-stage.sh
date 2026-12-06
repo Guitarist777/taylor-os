@@ -24,7 +24,10 @@ OUT=/out
 mkdir -p "$TOP" "$OUT"
 dnf5 -y install dnf5-plugins rpm-build python3
 dnf5 -y copr enable sdegler/hyprland
-dnf5 -y install hyprland
+# the same Hyprland family the image installs (recipe.yml), so dnf settles on the same Hyprland here as there: on 2026-12-06
+# the COPR published hyprland 0.57.2-4 on a new hyprgraphics before rebuilding hyprlock, so the image (which needs hyprlock)
+# kept 0.57.2-3 while this stage took -4 and the install check stopped the build (runs 47585208357, twice)
+dnf5 -y install hyprland xdg-desktop-portal-hyprland hyprpolkitagent hyprlock hypridle hyprpaper hyprsunset
 echo "hyprbars: building against $(rpm -q hyprland)"
 mkdir -p "$TOP/SPECS" "$TOP/SOURCES"
 curl -fsSL --retry 3 -o "$TOP/SPECS/hyprland-plugins.spec" "$SPEC_URL"
