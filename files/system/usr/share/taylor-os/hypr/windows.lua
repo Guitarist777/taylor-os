@@ -760,6 +760,20 @@ function T.closeActive()
     local w = hl.get_active_window(); if not w then return "no window" end
     dsp(hl.dsp.window.close({ window = w })); return "ok"
 end
+-- Alt + Q quits the app she is in, as Cmd + Q does on a Mac (her ask 2026-12-07): every window of that app is asked to
+-- close politely (each can still say "save changes?"). Alt + F4 stays the one-window close.
+function T.quitActive()
+    local w = hl.get_active_window(); if not w then return "no window" end
+    local c, n = w.class or "", 0
+    if c ~= "" then
+        for _, x in ipairs(hl.get_windows() or {}) do
+            if x.class == c then dsp(hl.dsp.window.close({ window = x })); n = n + 1 end
+        end
+    end
+    if n == 0 then dsp(hl.dsp.window.close({ window = w })); n = 1 end
+    log("quit: " .. c .. " (" .. n .. " window(s))")
+    return "ok " .. n
+end
 function T.squareActive()
     local w = hl.get_active_window(); if not w then return "no window" end
     if (w.fullscreen or 0) ~= 0 then T.unfull(w)
@@ -797,8 +811,9 @@ hl.bind("CTRL + SHIFT + Escape", function() hl.dispatch(hl.dsp.exec_cmd("plasma-
 hl.dispatch(hl.dsp.exec_cmd("/usr/libexec/taylor-clip-keep start"))
 -- Windows' everyday keys (the walkthrough 2026-11-30): Alt + F4 closes the window she is in (politely: the app can still
 -- ask to save), Windows key + S searches (her launcher), + I opens Settings, + N her notifications, + . the emoji picker.
-for _, k in ipairs({ "ALT + F4", mod .. " + S", mod .. " + I", mod .. " + N", mod .. " + period" }) do pcall(hl.unbind, k) end
+for _, k in ipairs({ "ALT + F4", "ALT + Q", mod .. " + S", mod .. " + I", mod .. " + N", mod .. " + period" }) do pcall(hl.unbind, k) end
 hl.bind("ALT + F4",            function() if T.closeActive then T.closeActive() end end)
+hl.bind("ALT + Q",             function() if T.quitActive then T.quitActive() end end)
 hl.bind(mod .. " + S",         function() hl.dispatch(hl.dsp.exec_cmd("quickshell ipc call launcher toggle")) end)
 hl.bind(mod .. " + I",         function() hl.dispatch(hl.dsp.exec_cmd("quickshell ipc call settings toggle")) end)
 hl.bind(mod .. " + N",         function() hl.dispatch(hl.dsp.exec_cmd("quickshell ipc call notes toggle")) end)
