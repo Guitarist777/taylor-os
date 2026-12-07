@@ -315,6 +315,14 @@ function T.filesMax(w)
     end
 end
 hl.on("window.active", function(w) pcall(T.filesMax, w) end)
+-- The window she switches to comes to the top (her report 2026-12-07: Discord opened over Deadlock, a borderless game,
+-- stayed drawn over it "until after like 20 tries" she could close the game). Every window floats here, and Hyprland
+-- only raises a floating window when it is clicked: Alt + Tab, the dock and a game that holds the mouse gave the game
+-- the keys but left Discord on top of it.
+function T.raiseActive(w)
+    if w and w.floating then dsp(hl.dsp.window.alter_zorder({ window = w, mode = "top" })) end
+end
+hl.on("window.active", function(w) pcall(T.raiseActive, w) end)
 hl.on("window.destroy", function(w) if w and w.address then T.filesSeen[w.address] = nil end end)
 
 -- Windows key + arrows, composed the way Windows does it
