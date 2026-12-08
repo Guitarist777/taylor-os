@@ -22,12 +22,30 @@ TOP=/tmp/hyprbars-build
 OUT=/out
 
 mkdir -p "$TOP" "$OUT"
-dnf5 -y install dnf5-plugins rpm-build python3
+dnf5 -y install dnf5-plugins rpm-build python3 cpio
 dnf5 -y copr enable sdegler/hyprland
 # the same Hyprland family the image installs (recipe.yml), so dnf settles on the same Hyprland here as there: on 2026-12-06
 # the COPR published hyprland 0.57.2-4 on a new hyprgraphics before rebuilding hyprlock, so the image (which needs hyprlock)
 # kept 0.57.2-3 while this stage took -4 and the install check stopped the build (runs 47585208357, twice)
-dnf5 -y install hyprland xdg-desktop-portal-hyprland hyprpolkitagent hyprlock hypridle hyprpaper hyprsunset
+dnf5 -y install hyprland xdg-desktop-portal-hyprland hyprpolkitagent hypridle hyprpaper hyprsunset
+# hyprlock (the backup that takes over if her lock screen dies, 2026-11-26) is fetched here and installed by
+# hyprbars-install.sh. On 2026-12-06 the COPR moved its family to hyprgraphics 0.8 (libhyprgraphics.so.7) but its hyprlock
+# 0.9.7 still needs .so.6, and 0.9.7's source does not build against 0.8 ("CImage is ambiguous"), so every image build
+# failed from 2026-12-06 (runs 47585208357 on). While that lasts, the image keeps hyprlock 0.9.7-2 (the one on her PC) with
+# the one library file it needs from hyprgraphics 0.7.0, beside the new one (different file names, no clash). Once the
+# COPR's own hyprlock installs with the family again, this takes that instead and the compatibility file goes away.
+mkdir -p "$OUT/hyprlock"
+if dnf5 -y install hyprlock; then
+  ( cd "$OUT/hyprlock" && dnf5 download --arch x86_64 "$(rpm -q hyprlock)" )
+  echo "hyprlock: the COPR's own $(rpm -q hyprlock) fits this Hyprland"
+else
+  ( cd "$OUT/hyprlock" && dnf5 download --arch x86_64 hyprlock-0.9.7-2.fc45 hyprgraphics-0.7.0-1.fc45 \
+    && rpm2cpio hyprgraphics-0.7.0-1.fc45.x86_64.rpm | cpio -idm './usr/lib64/libhyprgraphics.so.*' \
+    && mv usr/lib64/libhyprgraphics.so.* . && rm -rf usr hyprgraphics-0.7.0-1.fc45.x86_64.rpm \
+    && test -e libhyprgraphics.so.6 && test -e "$(readlink libhyprgraphics.so.6)" )
+  echo "hyprlock: COPR hyprlock does not fit this Hyprland; keeping 0.9.7-2 with libhyprgraphics.so.6"
+fi
+ls -la "$OUT/hyprlock"
 echo "hyprbars: building against $(rpm -q hyprland)"
 mkdir -p "$TOP/SPECS" "$TOP/SOURCES"
 curl -fsSL --retry 3 -o "$TOP/SPECS/hyprland-plugins.spec" "$SPEC_URL"
