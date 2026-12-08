@@ -829,6 +829,10 @@ hl.bind(mod .. " + period",    function() hl.dispatch(hl.dsp.exec_cmd("/usr/libe
 -- Windows key + Escape stops TAYLOR if she is using the computer for you (2026-12-08). Stopping needs no password and is always safe.
 pcall(hl.unbind, mod .. " + Escape")
 hl.bind(mod .. " + Escape",    function() hl.dispatch(hl.dsp.exec_cmd("curl -s -m 3 -X POST http://127.0.0.1:8080/computer/stop_all")) end)
+-- Windows key + O: TAYLOR looks at the window you're in and learns from it (2026-12-08). Only on this press, never in the background;
+-- a password, payment or job-search screen is never sent (checked on this PC first). She tells you what she picked up in a notification.
+pcall(hl.unbind, mod .. " + O")
+hl.bind(mod .. " + O",         function() hl.dispatch(hl.dsp.exec_cmd("curl -s -m 8 -X POST http://127.0.0.1:8080/look/key")) end)
 
 -- her screen (Settings > Display: refresh rate, scale, HDR, variable refresh rate; 2026-11-25)
 local displayOk, displayErr = pcall(dofile, "/usr/share/taylor-os/hypr/display.lua")
