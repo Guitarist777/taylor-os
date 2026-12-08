@@ -318,6 +318,8 @@ ShellRoot {
     Osd { screen: root.mainScreen; theme: root.c }
     // a screenshot's little picture in the bottom right: drag it into an app, or it is saved (Shot.qml, taylor-screenshot)
     Shot { id: shotW; screen: root.mainScreen; theme: root.c }
+    // TAYLOR's look flourish: Windows key + O, a green light round the edges while she looks and learns (Glow.qml)
+    Glow { screen: root.mainScreen; theme: root.c }
     // a screen recording's red pill above the clock (Record.qml, taylor-record)
     Record { screen: root.mainScreen; theme: root.c }
     IpcHandler {
