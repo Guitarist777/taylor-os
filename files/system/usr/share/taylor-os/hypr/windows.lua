@@ -826,6 +826,9 @@ hl.bind(mod .. " + S",         function() hl.dispatch(hl.dsp.exec_cmd("quickshel
 hl.bind(mod .. " + I",         function() hl.dispatch(hl.dsp.exec_cmd("quickshell ipc call settings toggle")) end)
 hl.bind(mod .. " + N",         function() hl.dispatch(hl.dsp.exec_cmd("quickshell ipc call notes toggle")) end)
 hl.bind(mod .. " + period",    function() hl.dispatch(hl.dsp.exec_cmd("/usr/libexec/taylor-emoji")) end)
+-- Windows key + Escape stops TAYLOR if she is using the computer for you (2026-12-08). Stopping needs no password and is always safe.
+pcall(hl.unbind, mod .. " + Escape")
+hl.bind(mod .. " + Escape",    function() hl.dispatch(hl.dsp.exec_cmd("curl -s -m 3 -X POST http://127.0.0.1:8080/computer/stop_all")) end)
 
 -- her screen (Settings > Display: refresh rate, scale, HDR, variable refresh rate; 2026-11-25)
 local displayOk, displayErr = pcall(dofile, "/usr/share/taylor-os/hypr/display.lua")
