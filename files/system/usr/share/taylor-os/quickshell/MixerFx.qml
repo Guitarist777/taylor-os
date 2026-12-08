@@ -113,10 +113,17 @@ Singleton {
         watchChanges: true
         printErrors: false                     // no file is normal on a PC without her SteelSeries copy
         onFileChanged: reload()
+        // 2026-12-08: on her PC this file (380 KB) was opened and parsed again about every 15 s for days although it had
+        // not changed since 2026-12-04 (18,221 times in 3 days, each one a parse and a re-draw of the preset lists on the
+        // desktop's main thread: a small hitch every 15 s). Same text as last time: nothing is done.
+        property string lastText: ""
         onLoaded: {
             try {
-                if (!text().trim()) return;
-                const j = JSON.parse(text());
+                const tx = text();
+                if (tx === sonarFile.lastText) return;
+                sonarFile.lastText = tx;
+                if (!tx.trim()) return;
+                const j = JSON.parse(tx);
                 Presets.setExtra(j.groups || []);
                 fx.sonarRead = true;
                 console.info("taylor-mixer: presets from SteelSeries Sonar:", (j.groups || []).reduce((n, g) => n + g.items.length, 0));
