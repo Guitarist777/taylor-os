@@ -46,21 +46,23 @@ vm winbar-min "$(ok 'a click on the app she is in minimises it' "$KWS | grep -q 
 $V click "$TX" "$TY" "$SW" "$SH"; sleep 2
 vm winbar-back "$(ok '...and the next click brings it back' "$KWS | grep -qE 'KWS [0-9]+\$'")" "$KWS"
 
+# (Hyprland moves the pointer into a window brought back, and the test PC's tablet sends nothing when told the same
+# place twice: so the pointer goes somewhere else first, then to the button, and every click below really lands there)
 # right-click: unpin (it stays while open), then pin again
-$V rclick "$TX" "$TY" "$SW" "$SH"; sleep 1
+$V move $((TX + 40)) $((TY - 200)) "$SW" "$SH"; sleep 0.3; $V rclick "$TX" "$TY" "$SW" "$SH"; sleep 1
 shot winbar-4-menu
 vm winbar-menu "$(ok 'a right-click opens its menu' "$(has taylor-taskbar-menu)")"
 # the menu's rows: "Close window" then "Unpin from taskbar", 36 px each from the menu's top (at this screen's size)
 S=$(python3 -c "print(max(1, $SH / 1440))")
 MY=$(python3 -c "print(round($SH - 48*$S - 8*$S - 6*$S - 36*$S/2))")      # the last row: Unpin
-$V click "$TX" "$MY" "$SW" "$SH"; sleep 1.5
+$V move $((TX + 40)) $((MY - 100)) "$SW" "$SH"; sleep 0.3; $V click "$TX" "$MY" "$SW" "$SH"; sleep 1.5
 vm winbar-unpin \
   "$(ok 'Unpin from taskbar takes it off the pins (and it stays while open)' "grep -q '\"taskbarPins\"' ~/.config/taylor-os/settings.json && ! grep -E '\"taskbarPins\"' ~/.config/taylor-os/settings.json | grep -q terminal && \$Q call taskbar list | grep -q 'terminal(open)'")" \
   "grep taskbarPins ~/.config/taylor-os/settings.json; \$Q call taskbar list"
 P2=$(vm winbar-p2 "echo PLACES \$($PL)" | grep -oE 'PLACES .*' | tail -1); [ -n "$P2" ] && P="$P2"
 read TX TY <<< "$(at terminal)"
-$V rclick "$TX" "$TY" "$SW" "$SH"; sleep 1
-$V click "$TX" "$MY" "$SW" "$SH"; sleep 1.5
+$V move $((TX + 40)) $((TY - 200)) "$SW" "$SH"; sleep 0.3; $V rclick "$TX" "$TY" "$SW" "$SH"; sleep 1
+$V move $((TX + 40)) $((MY - 100)) "$SW" "$SH"; sleep 0.3; $V click "$TX" "$MY" "$SW" "$SH"; sleep 1.5
 vm winbar-pin "$(ok 'Pin to taskbar puts it back' "grep -E '\"taskbarPins\"' ~/.config/taylor-os/settings.json | grep -q terminal")" "grep taskbarPins ~/.config/taylor-os/settings.json"
 
 # search, TAYLOR, sound, power
