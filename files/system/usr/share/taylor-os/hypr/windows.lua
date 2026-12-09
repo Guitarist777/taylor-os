@@ -405,6 +405,18 @@ function T.raiseActive(w)
     if w and w.floating then dsp(hl.dsp.window.alter_zorder({ window = w, mode = "top" })) end
 end
 hl.on("window.active", function(w) pcall(T.raiseActive, w) end)
+-- A window that opens comes up on top (her report 2026-12-08, after maximise became a plain big window: "new windows
+-- open behind everything"). Hyprland's own maximise used to push a new window over it; a plain big window does not,
+-- so every new floating window is put on top as it opens, and again a moment later (an app that maps, then resizes
+-- or re-maps, would otherwise settle under the big one).
+function T.openTop(w)
+    if not w or not w.address then return end
+    dsp(hl.dsp.window.alter_zorder({ window = w, mode = "top" }))
+    T.openLater = T.openLater or {}
+    T.openLater[w.address] = (T.n or 0) + 5
+    log("opened on top: " .. tostring(w.class))
+end
+hl.on("window.open", function(w) pcall(T.openTop, w) end)
 hl.on("window.destroy", function(w) if w and w.address then T.filesSeen[w.address] = nil; if T.toldBig then T.toldBig[w.address] = nil end end end)
 
 -- Windows key + arrows, composed the way Windows does it
@@ -699,6 +711,15 @@ local function tick()
             end
         end
         if w and T.n % 5 == 0 and T.filesMax then pcall(T.filesMax, w) end   -- her Files, once its title has come
+        if T.openLater then
+            for addr, at in pairs(T.openLater) do
+                if T.n >= at then
+                    T.openLater[addr] = nil
+                    local x = byAddr(addr)
+                    if x and x.mapped and not x.hidden then dsp(hl.dsp.window.alter_zorder({ window = x, mode = "top" })) end
+                end
+            end
+        end
         if T.n % 5 == 0 then
             for _, x in ipairs(hl.get_windows() or {}) do
                 if (x.fullscreen or 0) == 1 and x.mapped then pcall(T.maximizeCaught, x, "found")

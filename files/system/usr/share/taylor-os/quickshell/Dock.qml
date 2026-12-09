@@ -211,6 +211,13 @@ Scope {
         const a = apps[id];
         if (id === "mixer") { console.info("taylor-dock: open the mixer"); dock.openMixer(); return; }
         if (id === "settings") {
+            // open but behind another window: bring it forward (a toggle here closed it, 2026-12-08); in front: put it away
+            const st = ToplevelManager.toplevels.values.find((t) => /quickshell/i.test(t.appId || "") && t.title === "Settings");
+            if (st && !st.activated) {
+                console.info("taylor-dock: settings is open behind: brought forward");
+                st.activate();
+                return;
+            }
             console.info("taylor-dock: launch settings: quickshell ipc call settings toggle");
             Quickshell.execDetached(["sh", "-c", "quickshell ipc call settings toggle || systemsettings"]);
             return;
