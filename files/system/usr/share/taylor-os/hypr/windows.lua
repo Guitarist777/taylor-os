@@ -130,6 +130,11 @@ hl.config({
     layers = {
         allow_new_top_layers_over_existing_fullscreen = true,   -- the dock and clock come back over a full-screen window
     },
+    -- her call 2026-12-08 ("yeah turn off the mouse jumping"): the pointer stays where she put it. Hyprland moved it into
+    -- a window brought back from the dock/taskbar or focused from the keyboard; Windows never moves it.
+    cursor = {
+        no_warps = true,
+    },
 })
 do
     T.settingsText = readText()
