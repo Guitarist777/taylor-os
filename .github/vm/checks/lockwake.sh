@@ -11,7 +11,7 @@ LPID='$(pgrep -u tester -f "quickshell -p /usr/share/taylor-os/lock" | head -1)'
 PROBE="quickshell ipc --pid $LPID call lock probe"
 MON='$(hyprctl -j monitors all | python3 -c "import json,sys; print([m[\"name\"] for m in json.load(sys.stdin) if \"FALLBACK\" not in m[\"name\"]][0])")'
 OFF="M=$MON; echo monitor \$M; hyprctl eval \"hl.monitor({output=\\\"\$M\\\", disabled=true})\"; sleep 1; hyprctl -j monitors | grep -c '\"name\"'"
-ON="M=$MON; hyprctl eval \"hl.monitor({output=\\\"\$M\\\", mode=\\\"preferred\\\", position=\\\"auto\\\", scale=1})\"; sleep 1; hyprctl -j monitors | grep '\"name\"'"
+ON="M=$MON; hyprctl eval \"hl.monitor({output=\\\"\$M\\\", disabled=false, mode=\\\"highrr\\\", position=\\\"auto\\\", scale=\\\"auto\\\"})\"; sleep 2; hyprctl -j monitors | grep -q \"\\\"\$M\\\"\" || { echo 'monitor still off: reloading Hyprland settings'; hyprctl reload; sleep 3; }; echo MONITORS \$(hyprctl monitors | grep -oE '^Monitor [^ ]+' | cut -d' ' -f2)"
 START='export WAYLAND_DISPLAY=$(basename $(ls /run/user/1000/wayland-* | grep -v lock | head -1)); setsid -f env '
 
 vm lockwake-0 "$WH"
@@ -28,6 +28,11 @@ one() {   # $1 name, $2 extra env
   shot lockwake-$1-2-woken
   $V type 'taylortest'; sleep 0.5; $V type '\n'; sleep 10
   shot lockwake-$1-3-in
+  vm lockwake-$1-check "pgrep -u tester -f 'quickshell -p /usr/share/taylor-os/lock' >/dev/null && echo STILL_LOCKED || echo UNLOCKED"
+  if tr -d '\r' < out/lockwake-$1-check.txt | grep -q STILL_LOCKED; then     # the monitor back for sure, then her password again
+    vm lockwake-$1-again "$ON" "sleep 4"
+    $V move 100 100 "$SW" "$SH"; sleep 1; $V type 'taylortest'; sleep 0.5; $V type '\n'; sleep 10
+  fi
   vm lockwake-$1-in "grep -v qmlscanner $LLOG | grep -E 'taylor-lock|no outputs|invalid context' | tail -14" \
     "pgrep -u tester -f 'quickshell -p /usr/share/taylor-os/lock' >/dev/null && echo STILL_LOCKED || echo UNLOCKED"
 }
@@ -38,6 +43,7 @@ one old "TAYLOR_LOCK_OLDWAY=1"
 echo "OLD WAY: before js $(num lockwake-old-a PROBE_BEFORE 1) ms $(num lockwake-old-a PROBE_BEFORE 2) fps; after the wake js $(num lockwake-old-on PROBE_AFTER2 1) ms $(num lockwake-old-on PROBE_AFTER2 2) fps" | tee out/lockwake-old-summary.txt
 
 # ---- her lock as it ships ----
+vm lockwake-between "for i in \$(seq 1 20); do pgrep -u tester -f 'taylor-lock|quickshell -p /usr/share/taylor-os/lock|hyprlock' >/dev/null || break; sleep 1; done; pgrep -u tester -af 'taylor-lock|hyprlock|share/taylor-os/lock' || echo NO_LOCK_RUNNING"
 one new ""
 B_JS=$(num lockwake-new-a PROBE_BEFORE 1); B_FPS=$(num lockwake-new-a PROBE_BEFORE 2)
 A_JS=$(num lockwake-new-on PROBE_AFTER2 1); A_FPS=$(num lockwake-new-on PROBE_AFTER2 2)
