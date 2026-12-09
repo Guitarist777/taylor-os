@@ -5,7 +5,7 @@
 # First the old way (TAYLOR_LOCK_OLDWAY=1: a new scene per surface) for the record, then her lock as it ships, which must
 # stay as fast after the wake as before it, and let her in with "Welcome back" played out (no 7 s fallback).
 . .github/vm/checks/lib.sh
-expect lockwake 9
+expect lockwake 10
 LLOG='/run/user/1000/taylor-lock.log'
 LPID='$(pgrep -u tester -f "quickshell -p /usr/share/taylor-os/lock" | head -1)'
 PROBE="quickshell ipc --pid $LPID call lock probe"
@@ -17,10 +17,13 @@ START='export WAYLAND_DISPLAY=$(basename $(ls /run/user/1000/wayland-* | grep -v
 vm lockwake-0 "$WH"
 read SW SH <<< "$(screen lockwake-0)"; SW=${SW:-1280}; SH=${SH:-800}
 
+# As on her PC, the lock has gone to its rest (her held word) before the monitor leaves: rest after 8 s here
+# (settings.json "lockRestSeconds", which taylor-lock reads), and the monitor leaves 25 s in.
+REST="python3 -c \"import json,os; p=os.path.expanduser('~/.config/taylor-os/settings.json'); d=json.load(open(p)); d['lockRestSeconds']=8; json.dump(d,open(p,'w'),indent=4)\""
 one() {   # $1 name, $2 extra env
   vm lockwake-$1-a \
-    "$START $2 /usr/libexec/taylor-lock now >/dev/null 2>&1 </dev/null; sleep 9" \
-    "echo PROBE_BEFORE \$($PROBE)"
+    "$REST; $START $2 /usr/libexec/taylor-lock now >/dev/null 2>&1 </dev/null; sleep 9" \
+    "echo PROBE_BEFORE \$($PROBE)" "sleep 16; grep -c 'resting' $LLOG"
   shot lockwake-$1-1-locked
   vm lockwake-$1-off "$OFF" "sleep 6; grep -E 'no outputs|scene waits' $LLOG | tail -2"
   vm lockwake-$1-on "$ON" "sleep 6; quickshell ipc --pid $LPID call lock wake; sleep 3" \
@@ -50,6 +53,7 @@ A_JS=$(num lockwake-new-on PROBE_AFTER2 1); A_FPS=$(num lockwake-new-on PROBE_AF
 echo "NEW WAY: before js $B_JS ms $B_FPS fps; after the wake js $A_JS ms $A_FPS fps" | tee out/lockwake-new-summary.txt
 vm lockwake-verdict \
   "$(ok 'the lock probe answered before the monitor left' "[ -n '$B_JS' ] && [ '${B_FPS:--1}' -gt 0 ]")" \
+  "$(ok 'the lock had gone to its rest before the monitor left (as on her PC)' "grep -q 'resting (left alone' $LLOG")" \
   "$(ok 'the monitor really left (the lock saw no screens)' "grep -qE 'There are no outputs|scene waits' $LLOG")" \
   "$(ok 'her monitor got the same scene back (no new scene made)' "[ \$(grep -c 'a scene for ' $LLOG) -eq 1 ] && [ \$(grep -c 'shows its scene' $LLOG) -ge 2 ]")" \
   "$(ok 'after the wake JavaScript is as quick as before (under 30 ms for 2,000 objects)' "[ -n '$A_JS' ] && [ '${A_JS:-999}' -lt 30 ]")" \
@@ -59,3 +63,5 @@ vm lockwake-verdict \
   "$(ok 'the lock logged no QML errors' "! grep -v qmlscanner $LLOG | grep -qiE 'ReferenceError|TypeError|is not defined'")" \
   "$(ok 'her desktop has its monitor back' "hyprctl -j monitors | grep -q '\"name\"'")" \
   "cat $LLOG | grep -v qmlscanner | grep -E 'taylor-lock' | tail -20"
+# her lock's rest back to its usual time for the checks after this one
+vm lockwake-done "python3 -c \"import json,os; p=os.path.expanduser('~/.config/taylor-os/settings.json'); d=json.load(open(p)); d.pop('lockRestSeconds',None); json.dump(d,open(p,'w'),indent=4)\"; grep -c lockRestSeconds ~/.config/taylor-os/settings.json"
