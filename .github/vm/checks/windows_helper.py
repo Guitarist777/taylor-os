@@ -49,7 +49,10 @@ elif cmd == "dockxy":
 elif cmd == "maxed":
     cs = [c for c in hj("clients") if re.search(sys.argv[2], (c.get("class") or "") + " " + (c.get("title") or ""), re.I)]      # class or title (her Files is known by its title)
     for c in cs: print("info: maxed?", c.get("class"), rect(c), "fullscreen", c.get("fullscreen"))
-    sys.exit(0 if cs and all(c.get("fullscreen") == 1 and rect(c)[1] >= Y + 60 for c in cs) else 1)
+    # a plain window filling the screen under the dock's strip (2026-12-08: never Hyprland's own maximise, which takes
+    # clicks before any window drawn over it); the app is told it is maximised
+    for c in cs: print("info: told maximised", c.get("fullscreenClient"))
+    sys.exit(0 if cs and all((c.get("fullscreen") or 0) == 0 and rect(c)[1] >= Y + 60 and rect(c)[2] >= W - 2 for c in cs) else 1)
 elif cmd == "settings":
     # change her settings file in place (as the Settings window does), e.g. settings reduceMotion=true scheme=night
     p = os.path.expanduser("~/.config/taylor-os/settings.json")

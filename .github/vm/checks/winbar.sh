@@ -4,7 +4,7 @@
 # opens, minimises and brings back an app; right-click unpins and pins; search, TAYLOR, the sound icon and power all
 # answer a click; the name shows on hover; turned off, the dock comes back.
 . .github/vm/checks/lib.sh
-expect winbar 18
+expect winbar 19
 QL='timeout 8 quickshell log --pid $(pgrep -u tester -x quickshell | head -1) 2>&1'
 PL='$Q call taskbar places'
 # the desktop's layers by name, one line (hyprctl's text form puts more after the name, so match whole names here)
@@ -84,6 +84,14 @@ shot winbar-6-power
 vm winbar-power "$(ok 'power opens Lock, Sleep, Restart, Shut down' "$(has taylor-taskbar-menu) && $QL | grep -q 'taylor-taskbar: power menu'")"
 $V click $((SW / 2)) $((SH / 3)) "$SW" "$SH"; sleep 1
 vm winbar-closed "$(ok 'a click anywhere else closes the menu' "! $(has taylor-taskbar-menu)")"
+
+# a maximised window stops at the taskbar, as on Windows (the title bar's square, on the terminal)
+BOT="hyprctl -j clients | python3 -c 'import json,sys; c=[c for c in json.load(sys.stdin) if c[\"class\"]==\"kitty\"][-1]; print(\"BOTTOM\", c[\"at\"][1] + c[\"size\"][1], \"TOP\", c[\"at\"][1], \"FS\", c[\"fullscreen\"])'"
+vm winbar-max \
+  "hyprctl dispatch focuswindow class:kitty >/dev/null 2>&1; hyprctl eval 'return taylor.squareActive()'; sleep 1.5; $BOT" \
+  "$(ok 'a maximised window stops at the taskbar and is a plain window' "$BOT | awk '{exit !(\$2 <= $SH - 40 && \$2 >= $SH - 120 && \$6 == 0)}'")"
+shot winbar-6b-maximised
+vm winbar-unmax "hyprctl eval 'return taylor.squareActive()'; sleep 1; $BOT"
 
 # back to the dock
 vm winbar-off \

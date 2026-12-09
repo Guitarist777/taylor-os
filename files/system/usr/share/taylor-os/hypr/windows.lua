@@ -162,11 +162,26 @@ hl.window_rule({ name = "taylor-maximize-taylor-files", match = { class = "(?i).
 
 -- ---------------------------------------------------------------- snaps
 -- zone boxes on a monitor: edge to edge, no gaps (the halves meet exactly in the middle)
+-- what the desktop keeps at the screen's edges (her Windows-style taskbar at the bottom, the dock's strip at the top),
+-- as Hyprland reports it: top and bottom in pixels
+local function edges(m)
+    local r = m and m.reserved
+    local t, b = 0, 0
+    if type(r) == "table" then
+        t = tonumber(r.top or r.t or r[2]) or 0
+        b = tonumber(r.bottom or r.b or r[4]) or 0
+    end
+    return math.max(0, t), math.max(0, b)
+end
+T.edges = edges
 function T.rect(zone, m)
     local x, y, W, H = mbox(m)
+    local rt, rb = edges(m)
+    H = H - rb                          -- a bottom bar is never covered (as Windows' taskbar)
     local hw, hh = math.floor(W / 2), math.floor(H / 2)
     local r = ({
         L = { x, y, hw, H },           R = { x + hw, y, W - hw, H },      F = { x, y, W, H },
+        W = { x, y + rt, W, H - rt },
         TL = { x, y, hw, hh },         TR = { x + hw, y, W - hw, hh },
         BL = { x, y + hh, hw, H - hh }, BR = { x + hw, y + hh, W - hw, H - hh },
     })[zone]
@@ -220,6 +235,10 @@ function T.snap(zone, w)
     end
     s.zone = zone
     props(w, true, zone)
+    if zone ~= "F" and zone ~= "W" and T.toldBig and T.toldBig[w.address] then
+        T.toldBig[w.address] = nil
+        dsp(hl.dsp.window.fullscreen_state({ window = w, internal = 0, client = 0 }))
+    end
     place(w, r[1], r[2], r[3], r[4])
     -- an app coming out of its own maximise can settle a pixel off the zone (the VM run 46334132344: Dolphin 1280x801
     -- on an 800-high screen), so for the next second the snap is put back exactly if the window drifts
@@ -238,6 +257,10 @@ function T.unsnap(w, at)
     if not s or not s.zone then return "not snapped" end
     s.zone = nil
     props(w, false, nil)
+    if T.toldBig and T.toldBig[w.address] then
+        T.toldBig[w.address] = nil
+        dsp(hl.dsp.window.fullscreen_state({ window = w, internal = 0, client = 0 }))
+    end
     local fw, fh = s.fw, s.fh
     if not fw or fw < 120 or not fh or fh < 80 then
         local _, _, W, H = mbox(w.monitor or hl.get_active_monitor()); fw, fh = math.floor(W * 0.5), math.floor(H * 0.6)
@@ -270,7 +293,46 @@ function T.maximizeAsked(w)
     end
     T.dirty = true
 end
-hl.on("window.fullscreen", function(w) pcall(T.maximizeAsked, w); pcall(T.noteWanted, w) end)
+-- Her call 2026-12-08 (her screenshot: Edge drawn over her maximised terminal, and clicks on Edge went to the terminal;
+-- "a maximised window shouldn't take precedent"): Hyprland's maximise is a kind of full screen, and Hyprland gives a
+-- full-screen window the clicks before any window drawn over it. So a maximise is never left as Hyprland's: whatever
+-- asked for it (an app's own square, the title bar's button or a double-click on it, Files and Settings opening big),
+-- it becomes a plain window filling the screen (the "F" snap, as Windows key + Up; Files and Settings: "W", under the
+-- dock). Any other window clicked comes in front of it and takes the clicks, as on Windows. Asked again on a window
+-- already filling the screen, it goes back to its own size. True full screen (games, a video, Windows key + F) is
+-- Hyprland's own, as before.
+local function plainMax(w)
+    return PLAIN_MAX[w.class or ""] or tostring(w.title or ""):find(" — Files$") ~= nil
+end
+T.toldBig = T.toldBig or {}      -- address -> true while the app is told it is maximised
+function T.bigToggle(w, why)
+    w = T.fresh(w)
+    if not w or T.converting then return end
+    T.converting = true
+    if (w.fullscreen or 0) == 1 then
+        dsp(hl.dsp.window.fullscreen({ window = w, mode = "maximized", action = "unset" }))
+    end
+    local z = T.zoneOf(w)
+    if z == "F" or z == "W" then
+        T.unsnap(w)
+        log("big window: back to its own size " .. tostring(w.class) .. " (" .. why .. ")")
+    else
+        T.snap(plainMax(w) and "W" or "F", w)
+        -- the app is told it is maximised (its square shows the put-it-back picture, and its own click on it comes back
+        -- as "not maximised", seen in the tick below); to Hyprland it stays a plain window
+        dsp(hl.dsp.window.fullscreen_state({ window = w, internal = 0, client = 1 }))
+        T.toldBig[w.address] = true
+        log("big window: fills the screen " .. tostring(w.class) .. " (" .. why .. ")")
+    end
+    T.converting = false
+    T.dirty = true
+end
+function T.maximizeCaught(w, why)
+    w = T.fresh(w)
+    if not w or T.converting or (w.fullscreen or 0) ~= 1 then return end
+    T.bigToggle(w, why)               -- already big (an app's square asked again): it goes back to its own size
+end
+hl.on("window.fullscreen", function(w) pcall(T.maximizeCaught, w, "asked"); pcall(T.noteWanted, w) end)
 
 -- Each window gets back the full screen or full size it had when she switches to it (her report 2026-11-26: with her
 -- terminal squared, going back to Deadlock left the game in a small window and the terminal filling the screen, "super
@@ -283,12 +345,13 @@ local function fresh(w)
     for _, x in ipairs(hl.get_windows() or {}) do if x.address == w.address then return x end end
     return nil
 end
+T.fresh = fresh
 function T.noteWanted(w)
     w = fresh(w)
     if not w then return end
     local fs = w.fullscreen or 0
     local a = hl.get_active_window()
-    if fs == 2 or fs == 1 then T.want[w.address] = fs
+    if fs == 2 then T.want[w.address] = fs
     elseif a and a.address == w.address and not T.restoring then T.want[w.address] = nil end
 end
 function T.restoreWanted(w)
@@ -313,8 +376,9 @@ function T.filesMax(w)
     if not w or not w.address or T.filesSeen[w.address] then return end
     if not tostring(w.title or ""):find(" — Files$") then return end
     T.filesSeen[w.address] = true
-    if (w.fullscreen or 0) == 0 then
-        dsp(hl.dsp.window.fullscreen({ window = w, mode = "maximized", action = "set" }))
+    if T.zoneOf(w) ~= "W" then
+        if (w.fullscreen or 0) == 1 then dsp(hl.dsp.window.fullscreen({ window = w, mode = "maximized", action = "unset" })) end
+        T.snap("W", w)
         log("Files opened maximised")
         T.dirty = true
     end
@@ -328,7 +392,7 @@ function T.raiseActive(w)
     if w and w.floating then dsp(hl.dsp.window.alter_zorder({ window = w, mode = "top" })) end
 end
 hl.on("window.active", function(w) pcall(T.raiseActive, w) end)
-hl.on("window.destroy", function(w) if w and w.address then T.filesSeen[w.address] = nil end end)
+hl.on("window.destroy", function(w) if w and w.address then T.filesSeen[w.address] = nil; if T.toldBig then T.toldBig[w.address] = nil end end end)
 
 -- Windows key + arrows, composed the way Windows does it
 local NEXT = {
@@ -546,8 +610,9 @@ local function coverTick(cur)
                             local r = T.rect(s.zone, m)
                             local ax, ay = xy(w.at); local sw, sh = xy(w.size)
                             if r and near(ax, r[1]) and near(ay, r[2]) and near(sw, r[3]) and near(sh, r[4]) then
-                                if s.zone ~= "BL" and s.zone ~= "BR" then top = true end
-                                if s.zone == "F" or s.zone == "R" or s.zone == "BR" then br = true end
+                                if s.zone ~= "BL" and s.zone ~= "BR" and s.zone ~= "W" then top = true end
+                                if s.zone == "F" or s.zone == "W" or s.zone == "R" or s.zone == "BR" then br = true end
+                                if s.zone == "F" then mx = true end      -- the dock's strip is let go (Covers.qml)
                             end
                         end
                     end
@@ -621,6 +686,16 @@ local function tick()
             end
         end
         if w and T.n % 5 == 0 and T.filesMax then pcall(T.filesMax, w) end   -- her Files, once its title has come
+        if T.n % 5 == 0 then
+            for _, x in ipairs(hl.get_windows() or {}) do
+                if (x.fullscreen or 0) == 1 and x.mapped then pcall(T.maximizeCaught, x, "found")
+                elseif T.toldBig[x.address] and (x.fullscreen_client or 0) == 0 and (x.fullscreen or 0) == 0 then
+                    T.toldBig[x.address] = nil      -- the app's own square: "not maximised" now
+                    pcall(T.unsnap, x)
+                    log("big window: back to its own size " .. tostring(x.class) .. " (its square)")
+                end
+            end
+        end
         if T.n % 50 == 0 then        -- every two seconds: her settings file, if it changed
             local txt = readText()
             if txt and txt ~= T.settingsText then
@@ -789,8 +864,8 @@ function T.quitActive()
 end
 function T.squareActive()
     local w = hl.get_active_window(); if not w then return "no window" end
-    if (w.fullscreen or 0) ~= 0 then T.unfull(w)
-    else dsp(hl.dsp.window.fullscreen({ window = w, mode = "maximized", action = "set" })) end
+    if (w.fullscreen or 0) >= 2 then T.unfull(w); return "ok" end      -- a true full screen: out of it
+    T.bigToggle(w, "title bar")
     return "ok"
 end
 hl.on("window.minimize", function(w, on) if on ~= false and on ~= 0 then pcall(T.minimize, w) end end)
