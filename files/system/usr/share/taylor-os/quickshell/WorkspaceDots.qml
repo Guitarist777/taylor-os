@@ -36,7 +36,7 @@ PanelWindow {
     WlrLayershell.namespace: "taylor-workspaces"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region {}
-    visible: Covers.dockMapped
+    visible: Covers.dockMapped && !(Prefs.taskbarStyle === "taskbar")   // they sit under the dock; with the taskbar there is no dock
 
     Item {
         anchors.fill: parent

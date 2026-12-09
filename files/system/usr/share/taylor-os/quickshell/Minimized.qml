@@ -78,7 +78,7 @@ Scope {
         implicitWidth: Math.max(1, row.implicitWidth)
         implicitHeight: mn.chipH
         color: "transparent"
-        visible: mn.items.length > 0 && Covers.trayMapped
+        visible: mn.items.length > 0 && Covers.trayMapped && !(Prefs.taskbarStyle === "taskbar")   // the taskbar shows minimised apps itself
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None

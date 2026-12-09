@@ -21,6 +21,7 @@ PanelWindow {
     id: win
     property QtObject theme
     anchors { bottom: true }
+    margins { bottom: Prefs.taskbarStyle === "taskbar" ? 52 : 0 }   // above her taskbar when it is on
     implicitWidth: 160
     implicitHeight: 124
     color: "transparent"

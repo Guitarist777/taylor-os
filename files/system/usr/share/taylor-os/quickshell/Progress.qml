@@ -19,7 +19,7 @@ PanelWindow {
     readonly property real u: 1.6
 
     anchors { bottom: true; right: true }
-    margins { bottom: 0; right: 14 + trayWidth + 12 }
+    margins { bottom: Prefs.taskbarStyle === "taskbar" ? 56 : 0; right: Prefs.taskbarStyle === "taskbar" ? 14 : 14 + trayWidth + 12 }   // with her taskbar: just above it, at the right
     implicitWidth: 320
     implicitHeight: 80                // the tray is 52 high, 14 up: the line sits level with it, the dots fly in from further out
     color: "transparent"

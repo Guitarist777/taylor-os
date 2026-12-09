@@ -381,7 +381,7 @@ Scope {
     PanelWindow {
         id: bar
         screen: dock.screen
-        visible: Covers.dockMapped && dock.hideT < 0.999
+        visible: Covers.dockMapped && dock.hideT < 0.999 && !(Prefs.taskbarStyle === "taskbar")   // her Windows-style taskbar replaces it (Taskbar.qml)
         anchors { top: true }
         margins { top: Math.round(dock.top) }
         implicitWidth: Math.ceil(dock.barW)

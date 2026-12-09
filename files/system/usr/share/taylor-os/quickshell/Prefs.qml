@@ -46,6 +46,11 @@ Singleton {
     // the last app picked in each dock group slot (an app id, e.g. "firefox", "steam"; "" = the first)
     property alias lastBrowser: a.lastBrowser
     property alias lastGames: a.lastGames
+    // her taskbar (her ask 2026-12-08: "like how windows does its bottom bar... the option to have it look like that in
+    // settings"): "dock" = the floating bar at the top and the tray at the bottom right; "taskbar" = one Windows 11 bar
+    // along the bottom. taskbarPins: the apps pinned to it, ids separated by commas ("" = the dock's own list)
+    property alias taskbarStyle: a.taskbarStyle
+    property alias taskbarPins: a.taskbarPins
 
     function save() { fv.writeAdapter(); }
 
@@ -103,6 +108,8 @@ Singleton {
             property real updateCheckedAt: 0
             property string lastBrowser: ""
             property string lastGames: ""
+            property string taskbarStyle: "dock"
+            property string taskbarPins: ""
         }
     }
 }

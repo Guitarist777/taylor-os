@@ -343,6 +343,19 @@ FloatingWindow {
                         }
                     }
                     SRow {
+                        label: "Taskbar"
+                        small: "The floating dock at the top, or one bar along the bottom like Windows"
+                        Choice {
+                            placePrefix: "taskbar"
+                            opts: [{ k: "dock", n: "Dock" }, { k: "taskbar", n: "Windows" }]
+                            value: Prefs.taskbarStyle
+                            onPick: (k) => {
+                                Prefs.taskbarStyle = k;
+                                console.info("taylor-settings: taskbar " + k);
+                            }
+                        }
+                    }
+                    SRow {
                         label: "Reduce motion"
                         small: "Swap animations for simple fades"
                         Switch { placeName: "still"; on: Prefs.reduceMotion; onFlip: { Prefs.reduceMotion = !Prefs.reduceMotion; console.info("taylor-settings: reduce motion " + Prefs.reduceMotion); } }

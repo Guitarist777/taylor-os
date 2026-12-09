@@ -308,6 +308,20 @@ ShellRoot {
         wants: her.wants
         onCountClicked: root.toggleList()
         onTaylorClicked: her.show()
+        off: Prefs.taskbarStyle === "taskbar"
+    }
+    // her Windows-style taskbar, when Settings > Appearance > Taskbar says so (Taskbar.qml; her ask 2026-12-08). It uses the
+    // dock's apps and launching, so both bars open, bring forward and minimise the same way.
+    Taskbar {
+        screen: root.mainScreen; theme: root.c; arrive: root.arriveU2
+        dock: taskbar
+        hiddenForFullscreen: root.dockHidden
+        waiting: root.waitingAll
+        wants: her.wants
+        onCountClicked: root.toggleList()
+        onTaylorClicked: her.show()
+        onOpenTaylor: { listOpen = false; launcherOpen = false; taylor.openPage(taylor.base + "/"); }
+        onOpenLauncher: root.launcherOpen = true
     }
     Progress { screen: root.mainScreen; theme: root.c; id: progress; trayWidth: tray.implicitWidth }
     Loading { screen: root.mainScreen; theme: root.c; id: loading }
