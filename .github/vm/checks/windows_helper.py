@@ -31,7 +31,10 @@ if cmd == "quarters":
 elif cmd == "active":
     a = hj("activewindow"); r = rect(a)
     print("info: active", r, "fullscreen", a.get("fullscreen"), "floating", a.get("floating"), "want", Z.get(sys.argv[2]))
-    sys.exit(0 if r == Z[sys.argv[2]] else 1)
+    z = Z[sys.argv[2]]
+    # a window filling the screen keeps its 30 px title bar on the screen (2026-12-08), a browser draws its own
+    ok = r == z or (sys.argv[2] == "F" and r in ((z[0], z[1] + 30, z[2], z[3] - 30),))
+    sys.exit(0 if ok else 1)
 elif cmd == "fullscreen":
     a = hj("activewindow"); print("info: fullscreen", a.get("fullscreen")); sys.exit(0 if (a.get("fullscreen") or 0) >= 2 else 1)
 elif cmd == "layer":

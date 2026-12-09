@@ -28,12 +28,16 @@ vm stacking-2 "$CL; $ACT" \
 read AX AY <<< "$(mid stacking-0 stA)"
 $V move 40 120 "$SW" "$SH"; sleep 0.3; $V click 30 110 "$SW" "$SH"; sleep 1.5       # a corner of stA, away from stB
 shot stacking-3-back
+# (2026-12-08: the maximised one is a plain window now, so clicking it brings it in front and covers stB, as on
+# Windows; Alt + Tab brings stB in front again, and then it is drawn on top of the big one)
+$V hold alt tab 1.2; sleep 1.5
+shot stacking-3b-alt-tab
 vm stacking-3 "$CL; $ACT"
 read BX BY <<< "$(mid stacking-3 stB)"
 $V move $((BX + 30)) $((BY + 30)) "$SW" "$SH"; sleep 0.3; $V click "$BX" "$BY" "$SW" "$SH"; sleep 1.5
 shot stacking-4-clicked-again
 vm stacking-4 "$CL; $ACT" \
-  "$(ok 'after going back to the maximised one, a click on the other window still reaches it' "$ACT | grep -q 'ACTIVE stB'")"
+  "$(ok 'after going back to the maximised one and Alt + Tab to the other, a click on it reaches it' "$ACT | grep -q 'ACTIVE stB'")"
 
 # ---- 3. a window opened the usual way (given the keys) over a maximised one ----
 vm stacking-6 \

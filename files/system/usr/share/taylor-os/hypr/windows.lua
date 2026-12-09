@@ -218,6 +218,13 @@ function T.unfull(w)
     dsp(hl.dsp.window.fullscreen({ window = w, mode = (fs == 1) and "maximized" or "fullscreen", action = "unset" }))
 end
 
+-- Hyprland's title bar (hyprbars) is drawn above a window, 30 px; these draw their own (hyprland.lua's taylor-own-bars)
+local OWN_BARS = { "^firefox$", "^org%.mozilla%.firefox$", "^google%-chrome$", "^chromium", "^microsoft%-edge", "^steam$", "^com%.mitchellh%.ghostty$" }
+local function barH(w)
+    local c = (w and w.class) or ""
+    for _, p in ipairs(OWN_BARS) do if c:find(p) then return 0 end end
+    return 30
+end
 function T.snap(zone, w)
     w = w or hl.get_active_window()
     if not w then return "no window" end
@@ -225,6 +232,12 @@ function T.snap(zone, w)
     local m = w.monitor or hl.get_active_monitor()
     local r = T.rect(zone, m)
     if not r then return "no such zone" end
+    -- a window filling the screen keeps its title bar on the screen (its minimise, square and close), as Hyprland's
+    -- own maximise did (VM run 48214500430: the bar was above the screen's top and its close button out of reach)
+    if zone == "F" or zone == "W" then
+        local b = barH(w)
+        r = { r[1], r[2] + b, r[3], r[4] - b }
+    end
     if (w.fullscreen or 0) ~= 0 then T.unfull(w) end
     if not w.floating then dsp(hl.dsp.window.float({ window = w, action = "enable" })) end
     local s = T.snaps[w.address]
@@ -234,6 +247,7 @@ function T.snap(zone, w)
         T.snaps[w.address] = s
     end
     s.zone = zone
+    s.r = r
     props(w, true, zone)
     if zone ~= "F" and zone ~= "W" and T.toldBig and T.toldBig[w.address] then
         T.toldBig[w.address] = nil
@@ -317,11 +331,10 @@ function T.bigToggle(w, why)
         T.unsnap(w)
         log("big window: back to its own size " .. tostring(w.class) .. " (" .. why .. ")")
     else
+        -- the app is told it is NOT maximised (telling it "maximised" was tried: Hyprland then ignores the app's own
+        -- "put it back", VM run 48214500430), so its square always asks "maximise", and asked on a window already
+        -- filling the screen that means back to its own size
         T.snap(plainMax(w) and "W" or "F", w)
-        -- the app is told it is maximised (its square shows the put-it-back picture, and its own click on it comes back
-        -- as "not maximised", seen in the tick below); to Hyprland it stays a plain window
-        dsp(hl.dsp.window.fullscreen_state({ window = w, internal = 0, client = 1 }))
-        T.toldBig[w.address] = true
         log("big window: fills the screen " .. tostring(w.class) .. " (" .. why .. ")")
     end
     T.converting = false
@@ -607,7 +620,7 @@ local function coverTick(cur)
                     else
                         local s = T.snaps[w.address]
                         if s and s.zone then
-                            local r = T.rect(s.zone, m)
+                            local r = s.r or T.rect(s.zone, m)
                             local ax, ay = xy(w.at); local sw, sh = xy(w.size)
                             if r and near(ax, r[1]) and near(ay, r[2]) and near(sw, r[3]) and near(sh, r[4]) then
                                 if s.zone ~= "BL" and s.zone ~= "BR" and s.zone ~= "W" then top = true end

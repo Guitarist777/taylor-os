@@ -198,14 +198,14 @@ vm windows-desk-back \
 #MAXW="hyprctl -j clients | python3 -c 'import json,sys; c=[c for c in json.load(sys.stdin) if c[\"class\"]==\"maxtest\"]; print(c[0][\"size\"][0] if c else 0)'"
 SCRW="hyprctl -j monitors | python3 -c 'import json,sys; m=json.load(sys.stdin)[0]; print(int(m[\"width\"]/m[\"scale\"]))'"
 vm windows-square \
-  "printf '%s\\n' 'import gi' 'gi.require_version(\"Gtk\", \"3.0\")' 'from gi.repository import Gtk, GLib' 'GLib.set_prgname(\"maxtest\")' 'w = Gtk.Window(title=\"maxtest\")' 'w.set_default_size(500, 300)' 'w.show_all()' 'def ask(): print(\"maxtest asks, maximized=\" + str(w.is_maximized()), flush=True); w.maximize(); return False' 'GLib.timeout_add(3000, ask)' 'def back(): print(\"maxtest square again, maximized=\" + str(w.is_maximized()), flush=True); w.unmaximize(); return False' 'GLib.timeout_add(10000, back)' 'GLib.timeout_add(16000, Gtk.main_quit)' 'Gtk.main()' > /tmp/maxtest.py" \
+  "printf '%s\\n' 'import gi' 'gi.require_version(\"Gtk\", \"3.0\")' 'from gi.repository import Gtk, GLib' 'GLib.set_prgname(\"maxtest\")' 'w = Gtk.Window(title=\"maxtest\")' 'w.set_default_size(500, 300)' 'w.show_all()' 'def ask(): print(\"maxtest asks, maximized=\" + str(w.is_maximized()), flush=True); w.maximize(); return False' 'GLib.timeout_add(3000, ask)' 'def back(): print(\"maxtest square again, maximized=\" + str(w.is_maximized()), flush=True); (w.unmaximize() if w.is_maximized() else w.maximize()); return False' 'GLib.timeout_add(10000, back)' 'GLib.timeout_add(16000, Gtk.main_quit)' 'Gtk.main()' > /tmp/maxtest.py" \
   "printf '%s\\n' 'import json,subprocess,sys' 'c=[c for c in json.loads(subprocess.run([\"hyprctl\",\"-j\",\"clients\"],capture_output=True,text=True).stdout) if c[\"class\"]==\"maxtest\"]' 'm=json.loads(subprocess.run([\"hyprctl\",\"-j\",\"monitors\"],capture_output=True,text=True).stdout)[0]' 'print(c[0][\"size\"][0] if c else 0, int(m[\"width\"]/m[\"scale\"]), c[0][\"fullscreen\"] if c else -1, c[0][\"size\"][1] if c else 0, int(m[\"height\"]/m[\"scale\"]))' > /tmp/maxw.py" \
   "hyprctl eval 'hl.exec_cmd(\"python3 /tmp/maxtest.py > /tmp/maxtest.log 2>&1\")'; for t in 2 4 6 8; do sleep 1; echo t\$t \$(python3 /tmp/maxw.py); sleep 1; done" \
   "$(ok 'an app clicking its full-screen square fills the whole screen (under its title bar)' "python3 /tmp/maxw.py | awk '{exit !(\$1 >= \$2 - 2 && \$4 >= \$5 - 34)}'")" \
   "$(ok 'the dock and the clock step away over it' "python3 /tmp/w.py layer taylor-dock absent")" \
   "for t in 10 12 14; do sleep 2; echo t\$t \$(python3 /tmp/maxw.py); done; cat /tmp/maxtest.log" \
   "$(ok '...and clicking it again puts it back to its own size' "python3 /tmp/maxw.py | awk '{exit !(\$1 > 0 && \$1 < \$2 * 0.8)}'")" \
-  "$(ok 'while it fills the screen the app knows it is maximised (its square shows the put-it-back picture)' "grep -q 'square again, maximized=True' /tmp/maxtest.log")" \
+  "$(ok 'while it fills the screen it is a plain window (any window clicked comes in front of it)' "hyprctl -j clients | python3 -c 'import json,sys; c=[c for c in json.load(sys.stdin) if c[\"class\"]==\"maxtest\"]; sys.exit(0 if not c or c[0][\"fullscreen\"] == 0 else 1)'")" \
   "hyprctl repl 'taylor.tail()' | grep -E 'square|snap' | tail -5"
 
 # buttons on every window (her pick 2026-11-23): Hyprland's own title bar (hyprbars) on each window with minimise, full
@@ -226,20 +226,21 @@ vm windows-btn-min \
   "$(ok 'the dock brings a minimised window back where it was' "$WSOF | grep -qE '^1 '")" "$WSOF; $BTN"
 $V click "$SX" "$BY" "$W" "$HH"; sleep 2
 shot windows-15-bar-square
-vm windows-btn-full "$(ok 'the full-screen button fills the whole screen' "$WSOF | grep -qE '^1 1'")" "$WSOF; $BTN"
+FILL="hyprctl -j clients | python3 -c 'import json,sys; c=[c for c in json.load(sys.stdin) if c[\"class\"]==\"bartest\"]; print(\"FILL\", c[0][\"size\"][0] if c else 0, c[0][\"fullscreen\"] if c else -1)'"
+vm windows-btn-full "$(ok 'the full-screen button fills the whole screen (a plain window)' "$FILL | grep -qE '^FILL ($W|$((W-1))|$((W-2))) 0'")" "$WSOF; $BTN"
 # a second click on the same button (where it is now, at the top right of the screen) puts it back
 read CX SX MX BY < <(tr -d '\r' < out/windows-btn-full.txt | grep -oE 'BTN [0-9]+ [0-9]+ [0-9]+ [0-9]+' | tail -1 | cut -d' ' -f2-)
 $V click "$SX" "$BY" "$W" "$HH"; sleep 2
-vm windows-btn-back "$(ok '...and a second click puts it back to its own size' "$WSOF | grep -qE '^1 0'")" "$WSOF; $BTN"
+vm windows-btn-back "$(ok '...and a second click puts it back to its own size' "$FILL | awk '{exit !(\$2 > 0 && \$2 < $W - 50 && \$3 == 0)}'")" "$WSOF; $BTN"
 read CX SX MX BY < <(tr -d '\r' < out/windows-btn-back.txt | grep -oE 'BTN [0-9]+ [0-9]+ [0-9]+ [0-9]+' | tail -1 | cut -d' ' -f2-)
 # a double click on the title bar fills the screen and a second puts it back, as on Windows and a Mac (2026-11-30)
 $V dclick "$((MX - 120))" "$BY" "$W" "$HH"; sleep 2
-vm windows-dbl "$(ok 'a double click on the title bar fills the screen' "$WSOF | grep -qE '^1 1'")" "$WSOF; $BTN"
+vm windows-dbl "$(ok 'a double click on the title bar fills the screen (a plain window)' "$FILL | grep -qE '^FILL ($W|$((W-1))|$((W-2))) 0'")" "$WSOF; $BTN"
 read DX DS DM DY < <(tr -d '\r' < out/windows-dbl.txt | grep -oE 'BTN [0-9]+ [0-9]+ [0-9]+ [0-9]+' | tail -1 | cut -d' ' -f2-)
 $V dclick "$(( ${DM:-$MX} - 120 ))" "${DY:-$BY}" "$W" "$HH"; sleep 2
 # the window is still sliding back to its own size for a moment (Hyprland 0.57.2, VM run 46593350545: its bar was at
 # y -15 2 s after the double click), so wait up to 6 s for its bar to be on the screen again before reading the buttons
-vm windows-dbl-back "$(ok '...and a second double click puts it back' "$WSOF | grep -qE '^1 0'")" "$WSOF; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do $BTN | grep -qE 'BTN [0-9]+ [0-9]+ [0-9]+ [0-9]+' && break; sleep 0.5; done; echo waited \$i; $BTN"
+vm windows-dbl-back "$(ok '...and a second double click puts it back' "$FILL | awk '{exit !(\$2 > 0 && \$2 < $W - 50 && \$3 == 0)}'")" "$WSOF; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do $BTN | grep -qE 'BTN [0-9]+ [0-9]+ [0-9]+ [0-9]+' && break; sleep 0.5; done; echo waited \$i; $BTN"
 read CX SX MX BY < <(tr -d '\r' < out/windows-dbl-back.txt | grep -oE 'BTN [0-9]+ [0-9]+ [0-9]+ [0-9]+' | tail -1 | cut -d' ' -f2-)
 $V click "$CX" "$BY" "$W" "$HH"; sleep 2
 vm windows-btn-close "$(ok 'the close button closes the window' "$WSOF | grep -q '^none'")" "$WSOF; hyprctl repl 'taylor.tail()' | grep -iE 'minim|square|bar' | tail -6"
