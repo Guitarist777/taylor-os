@@ -92,6 +92,8 @@ ShellRoot {
         surface: Component {
             LockSurface {
                 id: ls
+                keep: root.sceneFor
+                park: keeper
                 primary: screen === root.firstReal
                 mode: root.mode
                 who: root.who
@@ -109,6 +111,42 @@ ShellRoot {
         }
     }
     property var surfaces: []
+    // One scene per monitor for the whole lock (LockSurface.qml says why): made the first time a monitor shows up,
+    // kept here while it sleeps, shown again when it wakes.
+    property var kept: ({})
+    Item { id: keeper; visible: false }
+    Component { id: sceneMaker; LockScene {} }
+    function sceneFor(name) {
+        const old = kept[name];
+        if (old && alive(old)) return old;
+        const s = sceneMaker.createObject(keeper, { mode: root.mode, who: root.who, fade: root.fade, primary: false });
+        s.who = Qt.binding(() => root.who);
+        s.fade = Qt.binding(() => root.fade);
+        s.primary = Qt.binding(() => !!root.firstReal && root.firstReal.name === name);
+        s.keyTyped.connect((t) => root.typed(t));
+        s.keyErase.connect(() => root.erase());
+        s.keyEnter.connect(() => root.submit());
+        s.keyEscape.connect(() => root.clear());
+        s.keyNote.connect((x) => root.each((y) => y.note(x)));
+        s.moved.connect(() => root.each((y) => y.poke()));
+        kept[name] = s;
+        console.info("taylor-lock: a scene for " + name);
+        return s;
+    }
+    // For the test PC: how fast JavaScript is (2,000 small objects; healthy is 0-2 ms, the jam made it 660 ms) and the
+    // main scene's frames in the last second. "quickshell ipc --pid <lock> call lock probe"
+    IpcHandler {
+        target: "lock"
+        function probe(): string {
+            const t = Date.now(), a = [];
+            for (let i = 0; i < 2000; i++) a.push({ i: i, s: "x" + i });
+            const ms = Date.now() - t, p = root.primaryScene();
+            const line = "js " + ms + " ms, " + (p ? p.fps : -1) + " fps, " + Object.keys(root.kept).length + " kept, " + root.surfaces.filter((x) => root.alive(x)).length + " scenes";
+            console.info("taylor-lock: probe " + line);
+            return line;
+        }
+        function wake(): void { root.each((s) => s.poke()); }
+    }
     // the first real monitor (not Qt's nameless stand-in or Hyprland's FALLBACK) has her keys
     readonly property var firstReal: {
         for (const sc of Quickshell.screens) if (sc && sc.name && sc.name !== "FALLBACK" && sc.width > 0 && sc.height > 0) return sc;

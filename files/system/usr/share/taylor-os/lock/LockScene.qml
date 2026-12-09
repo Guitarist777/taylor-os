@@ -25,6 +25,12 @@ Item {
     signal keyEscape()
     signal keyNote(string s)     // Caps Lock / Num Lock, for the hint on the main screen's dial
     signal moved()               // the pointer moved on this screen (shell.qml wakes every screen)
+    property bool shown: true    // false while its monitor sleeps (LockSurface.qml keeps the scene; nothing draws)
+    function takeKeys() { keysIn.forceActiveFocus(); }
+    // frames drawn in the last whole second (the test PC reads it: "taylor-lock: probe")
+    property int fps: 0
+    property int fpsN: 0
+    property double fpsAt: 0
 
     // Her rest (2026-11-30, RestWord.qml): left alone this long, the lock fades to her held word at 30 a second and
     // the full scene underneath stops drawing; any key or pointer movement brings the scene back at full speed.
@@ -304,8 +310,11 @@ Item {
     }
 
     FrameAnimation {
-        running: sc.started && !sc.restFull
+        running: sc.started && !sc.restFull && sc.shown
         onTriggered: {
+            const now = Date.now();
+            sc.fpsN++;
+            if (now - sc.fpsAt >= 1000) { sc.fps = sc.fpsAt > 0 ? Math.round(sc.fpsN * 1000 / (now - sc.fpsAt)) : 0; sc.fpsN = 0; sc.fpsAt = now; }
             sc.restTick();
             if (sc.restFull) return;
             const dt = Math.min(0.033, sc.evenDt(frameTime));
@@ -333,6 +342,7 @@ Item {
 
     // Her keys (every screen passes them on; the dots land on the main screen's dial).
     Item {
+        id: keysIn
         anchors.fill: parent
         focus: true
         Keys.onPressed: (event) => {
