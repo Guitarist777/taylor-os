@@ -135,6 +135,12 @@ hl.config({
     cursor = {
         no_warps = true,
     },
+    -- A window takes the keyboard (and comes to the front) when she clicks it, not when the pointer passes over it
+    -- (her report 2026-12-08: Edge opened over a big terminal, and moving the mouse to it crossed the terminal, which
+    -- took focus and came back on top). The window under the pointer still scrolls, as on Windows.
+    input = {
+        follow_mouse = 2,
+    },
 })
 do
     T.settingsText = readText()
