@@ -36,7 +36,22 @@ PanelWindow {
 
     // a safety net: if letting go of the key is ever missed, the strip does not stay over her screen; 4 s with no key
     // pressed switches to the one picked
-    Timer { id: idle; interval: 4000; onTriggered: { console.info("taylor-switcher: no key for 4 s, switching"); sw.commit(); } }
+    // (20 s once her desktop is showing: she may be on her way to the taskbar with the mouse)
+    Timer { id: idle; interval: sw.peeking ? 20000 : 4000; onTriggered: { console.info("taylor-switcher: no key for a while, switching"); sw.commit(); } }
+
+    // Peek (her ask 2026-12-10): held half a second, the windows step aside so her desktop and taskbar are there to use
+    // (windows.lua T.peek); they come back when the strip closes. A quick Alt + Tab never shows the desktop.
+    property bool peeking: false
+    property int gap: 0             // the taskbar's height: the strip's click-away area stops above it, so the bar takes clicks
+    Timer { id: peekT; interval: 450; onTriggered: if (sw.open) { sw.peeking = true; Quickshell.execDetached(["hyprctl", "eval", "if taylor and taylor.peek then taylor.peek() end"]); console.info("taylor-switcher: held, showing the desktop"); } }
+    onOpenChanged: if (open) peekT.restart(); else { peekT.stop(); }
+    function unpeek() {
+        if (!peeking) return;
+        peeking = false;
+        Quickshell.execDetached(["hyprctl", "eval", "if taylor and taylor.unpeek then taylor.unpeek() end"]);
+    }
+    // a click on the taskbar while the strip is open: the strip closes and her windows come back; the click does its thing
+    function barTouched() { if (open) { console.info("taylor-switcher: the taskbar was used"); cancel(); } }
     function step(d) {
         idle.restart();
         if (!open) {
@@ -54,6 +69,7 @@ PanelWindow {
         if (!open) return;
         const t = items[sel];
         open = false;
+        if (peeking) { peeking = false; if (!t) Quickshell.execDetached(["hyprctl", "eval", "if taylor and taylor.unpeek then taylor.unpeek() end"]); }
         if (t) {
             console.info("taylor-switcher: switch to " + (t.appId || "?"));
             // windows put aside by Windows key + D come back first (windows.lua), then this one comes forward
@@ -84,7 +100,7 @@ PanelWindow {
             sw.pending = null;
         }
     }
-    function cancel() { idle.stop(); if (open) { open = false; items = []; console.info("taylor-switcher: closed, nothing changed"); } }
+    function cancel() { idle.stop(); if (open) { open = false; items = []; console.info("taylor-switcher: closed, nothing changed"); } unpeek(); }
 
     IpcHandler {
         target: "switcher"
@@ -92,11 +108,12 @@ PanelWindow {
         function prev(): void { sw.step(-1); }
         function commit(): void { sw.commit(); }
         function cancel(): void { sw.cancel(); }
-        function state(): string { return sw.open ? "open " + sw.sel + "/" + sw.items.length : "closed"; }
+        function state(): string { return (sw.open ? "open " + sw.sel + "/" + sw.items.length : "closed") + (sw.peeking ? " peeking" : ""); }
     }
 
     visible: open
     anchors { top: true; bottom: true; left: true; right: true }
+    margins.bottom: gap
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay

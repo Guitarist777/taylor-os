@@ -313,7 +313,9 @@ ShellRoot {
     // her Windows-style taskbar, when Settings > Appearance > Taskbar says so (Taskbar.qml; her ask 2026-12-08). It uses the
     // dock's apps and launching, so both bars open, bring forward and minimise the same way.
     Taskbar {
+        id: taskbar2
         screen: root.mainScreen; theme: root.c; arrive: root.arriveU2
+        onTouched: switcher.barTouched()
         dock: taskbar
         hiddenForFullscreen: root.dockHidden
         waiting: root.waitingAll
@@ -382,8 +384,10 @@ ShellRoot {
     // one launcher, on the main screen
     // Windows key + Tab / Alt + Tab: her open windows, most recent first (her ask, like the Mac's Cmd + Tab)
     Switcher {
+        id: switcher
         screen: root.mainScreen
         theme: root.c
+        gap: Prefs.taskbarStyle === "taskbar" ? taskbar2.h : 0
     }
     Launcher {
         screen: root.mainScreen

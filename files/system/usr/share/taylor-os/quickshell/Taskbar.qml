@@ -34,6 +34,7 @@ Scope {
     signal taylorClicked()                 // her dot in the tray
     signal openTaylor()                    // the dial at the start of the bar
     signal openLauncher()                  // search
+    signal touched()                       // any press on the bar (the window switcher closes, 2026-12-10)
 
     readonly property bool on: Prefs.taskbarStyle === "taskbar"
     readonly property real s: Math.max(1, (screen ? screen.height : 1440) / 1440)
@@ -179,6 +180,8 @@ Scope {
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "taylor-taskbar"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        // sees every press on the bar without taking it from the button under it
+        PointHandler { acceptedButtons: Qt.AllButtons; onActiveChanged: if (active) tb.touched() }
 
         Rectangle {
             anchors.fill: parent

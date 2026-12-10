@@ -810,6 +810,7 @@ local function byAddress()
     return m
 end
 function T.unhide()
+    T.peeked = nil
     local a = T.aside
     if not a then return "nothing aside" end
     T.aside = nil
@@ -848,6 +849,27 @@ function T.showDesktop()
     emit("desktop shown")
     T.dirty = true
     return "aside " .. #addrs
+end
+-- Peek (her ask 2026-12-10): holding Alt + Tab a moment shows her desktop, so she can reach the taskbar with the mouse.
+-- The switcher asks for it after half a second held (a quick Alt + Tab never flashes the desktop); the windows step
+-- aside as with Windows key + D and come back when the switcher closes. Not over a full-screen game (Alt + Tab in a
+-- game must not pull it out of full screen), and not when Windows key + D already put them aside.
+function T.peek()
+    if T.aside then return "already aside" end
+    local ws = hl.get_active_workspace()
+    for _, w in ipairs(hl.get_windows() or {}) do
+        if ws and w.workspace and w.workspace.id == ws.id and (w.fullscreen or 0) >= 2 then return "full screen: no peek" end
+    end
+    local r = T.showDesktop()
+    if T.aside then T.peeked = true end
+    log("peek: " .. tostring(r))
+    return r
+end
+function T.unpeek()
+    if not T.peeked then return "no peek" end
+    T.peeked = nil
+    if T.aside then return T.unhide() end
+    return "back already"
 end
 -- Minimise (her pick 2026-11-23: buttons on every window). A window whose minimise button she clicks goes to a hidden
 -- workspace (an app keeps running); clicking its app on the dock, picking it in the window switcher, or clicking its chip at
