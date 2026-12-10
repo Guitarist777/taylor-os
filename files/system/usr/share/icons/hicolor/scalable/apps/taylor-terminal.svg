@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="glow" cx="30%" cy="22%" r="95%">
+      <stop offset="0" stop-color="#1E3A2C"/>
+      <stop offset="0.55" stop-color="#121413"/>
+      <stop offset="1" stop-color="#0B0D0C"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A8E3C6" stop-opacity="0.9"/>
+      <stop offset="0.5" stop-color="#4FB386" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#4FB386" stop-opacity="0.15"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#glow)"/>
+  <rect x="8.75" y="8.75" width="110.5" height="110.5" rx="25.25" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
+  <!-- the window's three title-bar dots, quiet -->
+  <circle cx="26" cy="27" r="3.2" fill="#9AA19D" opacity="0.35"/>
+  <circle cx="37" cy="27" r="3.2" fill="#9AA19D" opacity="0.35"/>
+  <circle cx="48" cy="27" r="3.2" fill="#9AA19D" opacity="0.35"/>
+  <!-- half moon, as in her prompt -->
+  <circle cx="98" cy="29" r="9" fill="none" stroke="#E4EEE8" stroke-opacity="0.55" stroke-width="1.6"/>
+  <path d="M98 20 A9 9 0 0 1 98 38 Z" fill="#E4EEE8" fill-opacity="0.75"/>
+  <!-- the prompt -->
+  <path d="M30 56 L50 72 L30 88" fill="none" stroke="#4FB386" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="58" y="82" width="32" height="8" rx="4" fill="#A8E3C6"/>
+</svg>
