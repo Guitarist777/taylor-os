@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Bazzite Announcements
+Name[sv]=Bazzite-meddelanden
+Name[uk]=Оголошення Bazzite
+Exec=/usr/libexec/bazzite-announcement
+Terminal=false
+StartupNotify=false
+X-GNOME-Autostart-enabled=true
+Hidden=true
+# TaylorOS: Bazzite base-image notes repeated under the dial at every login (her desktop has no buttons
+# for their "don't show again"); they are about the base system, not her desktop. 2026-12-10
