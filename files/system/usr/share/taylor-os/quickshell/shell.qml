@@ -29,6 +29,7 @@
 // Loading (Loading.qml): circling dots by the pointer until an app she picked opens its window.
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import Quickshell.Services.Notifications
 import QtQuick
 
@@ -74,6 +75,29 @@ ShellRoot {
             Quickshell.reload(true);
         }
     }
+    // An app she opens gets the keyboard (her report 2026-12-14: "I click to open an application and I start typing and
+    // it doesn't work"; her PC: the terminal's window came up at 21:08:28 and only became hers at 21:08:34, her click).
+    // Hyprland gives a new window no keyboard while a layer of this desktop holds it (her quote takes it on demand, and
+    // right after she signs in nothing else has it). So when she opens an app from the dock, the taskbar or the launcher,
+    // its first window gets the keyboard the moment it opens. Only then: a window that opens by itself never takes her
+    // keyboard from where she is typing. TAYLOR_FOCUS_OLDWAY=1 leaves it to Hyprland (the checks' old way).
+    property real expectUntil: 0
+    function expectWindow(from) {
+        if (Quickshell.env("TAYLOR_FOCUS_OLDWAY") === "1") return;
+        expectUntil = Date.now() + 20000;
+    }
+    Connections {
+        target: Hyprland
+        function onRawEvent(ev) {
+            if (ev.name !== "openwindow" || Date.now() > root.expectUntil) return;
+            root.expectUntil = 0;
+            const addr = String(ev.data).split(",")[0];
+            if (!/^[0-9a-fA-F]+$/.test(addr)) return;
+            console.info("taylor-desktop: the app she opened gets the keyboard");
+            Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "address:0x" + addr]);
+        }
+    }
+
     IpcHandler {
         target: "screens"
         // for the checks: how quick JavaScript is (2,000 small objects; healthy is a few ms) and which screens are real
@@ -341,6 +365,7 @@ ShellRoot {
         screen: root.mainScreen; theme: root.c; arrive: root.arriveU
         hiddenForFullscreen: root.dockHidden
         onOpenLauncher: root.launcherOpen = true
+        onOpened: root.expectWindow("dock")
         // her ask 2026-11-30: TAYLOR on the dock opens her big page (the TAYLOR app, or her page), not the panel beside the dial
         onOpenTaylor: { console.info("taylor-desktop: the dock opens TAYLOR's big page"); listOpen = false; launcherOpen = false; taylor.openPage(taylor.base + "/"); }
         onOpenMixer: mixerWindow.toggle()
@@ -448,7 +473,7 @@ ShellRoot {
             root.askThinking = kind === "TAYLOR";
             root.dialStatus = kind === "TAYLOR" ? "ALL CLEAR." : line;
             root.dialBusy = true; statusBack.restart();
-            if (kind === "App" || kind === "File" || kind === "Folder") loading.start();
+            if (kind === "App" || kind === "File" || kind === "Folder") { loading.start(); root.expectWindow("launcher"); }
         }
         onPickedApp: (id) => taskbar.opening(id)
         onAsk: (text) => her.ask(text)
