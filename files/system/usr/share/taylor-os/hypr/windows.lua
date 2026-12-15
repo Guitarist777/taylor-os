@@ -126,6 +126,9 @@ hl.config({
     },
     decoration = {
         rounding = 10,                   -- floating windows (a snapped one has square corners)
+        -- every window solid, the one she is in or not (her report 2026-12-14: "the top bar of each window being
+        -- translucent is bad"): a window she was not in was drawn at 97% over the blurred sky, title bar and all
+        inactive_opacity = 1.0,
     },
     layers = {
         allow_new_top_layers_over_existing_fullscreen = true,   -- the dock and clock come back over a full-screen window
