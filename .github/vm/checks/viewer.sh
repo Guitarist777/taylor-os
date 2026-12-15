@@ -1,7 +1,7 @@
 # Her Viewer (her ask 2026-11-29: pictures and videos without Chrome): opened the way Files and the screenshot picture
 # open things (xdg-open), it shows the picture, goes through the folder, plays a video, pauses, seeks, and closes.
 . .github/vm/checks/lib.sh
-expect viewer 11
+expect viewer 13
 W=1280; HH=800
 VS='$(pgrep -n -f "quickshell -p /usr/share/taylor-os/viewer" >/dev/null && quickshell ipc --pid $(pgrep -n -f "quickshell -p /usr/share/taylor-os/viewer") call viewer state)'
 WIN="hyprctl -j clients | python3 -c 'import json,sys; c=[c for c in json.load(sys.stdin) if c[\"title\"].endswith(\" — Viewer\")]; print(\"VWIN\", *([c[0][\"at\"][0], c[0][\"at\"][1], c[0][\"size\"][0], c[0][\"size\"][1], c[0][\"title\"]] if c else [\"none\"]))'"
@@ -33,6 +33,12 @@ $V key spc; sleep 1     # paused, so Right's 5 s is measured from a still positi
 vm viewer-pos0 "echo $VS | grep -oE 'pos=[0-9]+' | cut -d= -f2 > /tmp/vpos0; cat /tmp/vpos0"
 $V key right; sleep 0.8
 vm viewer-seek "$(ok 'Right goes 5 s on' "p1=\$(echo $VS | grep -oE 'pos=[0-9]+' | cut -d= -f2); d=\$((p1 - \$(cat /tmp/vpos0))); echo seek \$d; [ \$d -ge 4500 ] && [ \$d -le 5500 ]")" "echo $VS"
+FS="hyprctl -j clients | python3 -c 'import json,sys; c=[c for c in json.load(sys.stdin) if c[\"title\"].endswith(\" — Viewer\")]; print(\"VFULL\", c[0][\"fullscreen\"] if c else \"none\")'"
+$V key f; sleep 1.5
+shot viewer-3-full
+vm viewer-full "$(ok 'F puts the Viewer in full screen' "$FS | grep -q 'VFULL 2'")" "$FS"
+$V key esc; sleep 1.5
+vm viewer-unfull "$(ok 'Esc brings it out of full screen first' "$FS | grep -q 'VFULL 0'")" "$FS"
 $V key esc; sleep 1.5
 vm viewer-close "$(ok 'Esc closes the Viewer' "$WIN | grep -q 'VWIN none'")" \
   "$(ok 'the Viewer logged no QML errors' "! grep -rhsE 'viewer/shell.qml.*(Error|TypeError|ReferenceError)' /run/user/\$(id -u)/quickshell/ 2>/dev/null | grep -q .")" \
