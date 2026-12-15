@@ -25,7 +25,7 @@ one() {   # $1 name, $2 extra env
     "$QL | grep -E 'gets the keyboard|launch terminal' | tail -3" "$CLOSEALL"
 }
 one old "TAYLOR_FOCUS_OLDWAY=1"
-echo "OLD WAY: $(tr -d '\r' < out/focusopen-old-b.txt | grep -oE 'TYPED_(ARRIVED|LOST)' | head -1)" | tee out/focusopen-old-summary.txt
+echo "OLD WAY: $(tr -d '\r' < out/focusopen-old-b.txt | grep -oE '[$] TYPED_(ARRIVED|LOST)' | head -1)" | tee out/focusopen-old-summary.txt
 one new ""
 vm focusopen-verdict \
   "$(ok 'a click on Terminal opened the terminal' "$QL | grep -q 'launch terminal'")" \
