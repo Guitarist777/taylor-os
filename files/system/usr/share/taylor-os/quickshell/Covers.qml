@@ -18,8 +18,11 @@ import QtQuick
 Singleton {
     id: c
 
-    // the main screen's monitor name (shell.qml's root.mainScreen is Quickshell.screens[0])
-    readonly property string mainName: Quickshell.screens.length ? Quickshell.screens[0].name : ""
+    // the main screen's monitor name (shell.qml's root.mainScreen: the first real monitor, not a sleeping monitor's stand-in)
+    readonly property string mainName: {
+        for (const sc of Quickshell.screens) if (sc && sc.name && sc.name !== "FALLBACK" && sc.width > 0 && sc.height > 0) return sc.name;
+        return Quickshell.screens.length ? Quickshell.screens[0].name : "";
+    }
 
     property var cover: ({})       // name -> {top, br, rt, rb}
     property int coverRev: 0

@@ -39,7 +39,52 @@ ShellRoot {
     readonly property var c: Theme
     // Her main screen: TAYLOR, the dock, the clock, the mixer and the tray live here only (her brief: on the main
     // screen only; the sky covers every screen, and the lock covers every screen).
-    readonly property var mainScreen: Quickshell.screens.length ? Quickshell.screens[0] : null
+    // Only a real monitor: while hers sleeps Hyprland puts in an invisible stand-in ("FALLBACK") and Qt one with no name
+    // and no size (the same as on her lock and login screens).
+    readonly property var mainScreen: {
+        for (const sc of Quickshell.screens) if (root.isReal(sc)) return sc;
+        return Quickshell.screens.length ? Quickshell.screens[0] : null;
+    }
+    function isReal(sc) { return !!sc && !!sc.name && sc.name !== "FALLBACK" && sc.width > 0 && sc.height > 0; }
+
+    // Her monitor's deep sleep (her PC, 2026-12-14 19:09, "my desktop is gone again"): the monitor leaves and comes back
+    // as a new screen. The sky (one per screen) was made again, but the dock, the dial, the clock, the tray and the rest
+    // stayed gone: their surfaces went with the old screen and nothing made them again. When a monitor that left is
+    // back, the desktop is made again from scratch (a hard reload: every window new, a fresh JavaScript engine, so no
+    // clean-up jam from the stand-ins either). Her arrival does not play again (its mark stays), her windows are not
+    // touched, and her lock screen is its own program.
+    property var hadScreens: ({})
+    property bool lostScreen: false
+    readonly property var realScreenNames: Quickshell.screens.filter((s) => root.isReal(s)).map((s) => s.name + " " + s.width + "x" + s.height)
+    onRealScreenNamesChanged: {
+        console.info("taylor-desktop: screens " + Quickshell.screens.length + ", real " + (realScreenNames.length ? realScreenNames.join(", ") : "none"));
+        const names = realScreenNames.map((n) => n.split(" ")[0]);
+        for (const n in hadScreens) if (names.indexOf(n) < 0) lostScreen = true;
+        const had = Object.assign({}, hadScreens);
+        for (const n of names) had[n] = true;
+        hadScreens = had;
+        if (lostScreen && names.length > 0 && Quickshell.env("TAYLOR_DESKTOP_OLDWAY") !== "1") redraw.restart(); else redraw.stop();
+    }
+    // a moment for the monitor to settle (it can come and go a few times while waking)
+    Timer {
+        id: redraw; interval: 2000
+        onTriggered: {
+            console.info("taylor-desktop: her monitor is back after leaving: the desktop is made again");
+            root.lostScreen = false;
+            Quickshell.reload(true);
+        }
+    }
+    IpcHandler {
+        target: "screens"
+        // for the checks: how quick JavaScript is (2,000 small objects; healthy is a few ms) and which screens are real
+        function probe(): string {
+            const t = Date.now(), a = [];
+            for (let i = 0; i < 2000; i++) a.push({ i: i, s: "x" + i });
+            const line = "js " + (Date.now() - t) + " ms, main " + (root.mainScreen ? root.mainScreen.name : "none") + ", real " + root.realScreenNames.join(", ");
+            console.info("taylor-desktop: probe " + line);
+            return line;
+        }
+    }
 
     property bool mixerShown: true
 
