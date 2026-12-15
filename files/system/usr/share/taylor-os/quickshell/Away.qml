@@ -147,7 +147,10 @@ Scope {
     function reset() {
         phase = "off"; t = 0;
     }
+    property double lockAskedMs: 0
     function lockNow(mode) {
+        lockAskedMs = Date.now();
+        noLock = 0;        // a look left over from an earlier lock never counts toward this one
         Quickshell.execDetached(["env", "TAYLOR_DESKTOP_DIR=" + Quickshell.shellDir, "/usr/libexec/taylor-lock", mode]);
     }
 
@@ -173,12 +176,29 @@ Scope {
         }
     }
     // If the lock screen's own word never reaches us, its state file does: the cover never stays up after an unlock.
+    // And if no lock screen is running at all (it never started, or it ended without a word), the cover must not stay:
+    // 2026-12-13 her desktop stayed under this cover after an unlock (sky moving, no dock, keys taken) until a reboot.
+    // Two looks in a row with no lock running (the hyprlock fallback starts a moment after her lock screen ends).
+    property int noLock: 0
     Process {
         id: stateRead
-        command: ["cat", aw.run + "/taylor-lock.state"]
-        stdout: StdioCollector { onStreamFinished: if (this.text.trim() === "unlocked" && aw.phase === "locked") aw.unlocked("state file"); }
+        command: ["sh", "-c", "if [ -e \"" + aw.run + "/taylor-lock.pid\" ] || pgrep -u \"$(id -u)\" -x hyprlock >/dev/null; then echo RUNNING; fi; "
+                              + "cat \"" + aw.run + "/taylor-lock.state\" 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (aw.phase !== "locked" && aw.phase !== "locking") return;
+                if (Date.now() - aw.lockAskedMs < 8000) return;      // her lock screen is still starting
+                const txt = this.text, running = txt.indexOf("RUNNING") === 0;
+                const st = txt.replace("RUNNING", "").trim();
+                if (st === "unlocked") { aw.noLock = 0; aw.unlocked("state file"); return; }
+                aw.noLock = running ? 0 : aw.noLock + 1;
+                if (aw.noLock >= 2) { aw.noLock = 0; console.warn("taylor-away: no lock screen is running; the cover comes down"); aw.unlocked("no lock screen running"); }
+            }
+        }
     }
-    Timer { interval: 2000; repeat: true; running: aw.phase === "locked"; onTriggered: stateRead.running = true }
+    // by the wall clock, not the frame clock: while the lock screen covers everything this desktop may get no frames, so
+    // "locking" could wait for frames that never come
+    Timer { interval: 2000; repeat: true; running: aw.phase === "locked" || aw.phase === "locking"; onTriggered: stateRead.running = true }
     function unlocked(how) {
         console.info("taylor-away: unlocked (" + how + "); her arrival");
         reset();
