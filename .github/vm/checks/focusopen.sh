@@ -19,7 +19,7 @@ one() {   # $1 name, $2 extra env
   # the pointer goes over the desktop first, as hers would, then the click on Terminal
   $V move $((SW / 2)) $((SH / 2)) "$SW" "$SH"; sleep 1
   $V click "${XS[3]}" "$DY" "$SW" "$SH"; sleep 6
-  $V type "echo typed > /tmp/focus-typed-$1"; sleep 0.3; $V type '\n'; sleep 2
+  $V type "touch /tmp/focus-typed-$1"; sleep 0.3; $V type '\n'; sleep 2
   shot focusopen-$1-typed
   vm focusopen-$1-b "hyprctl activewindow | grep -E 'class|title'" "ls /tmp/focus-typed-$1 2>/dev/null && echo TYPED_ARRIVED || echo TYPED_LOST" \
     "$QL | grep -E 'gets the keyboard|launch terminal' | tail -3" "$CLOSEALL"
