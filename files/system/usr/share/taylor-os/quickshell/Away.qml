@@ -145,11 +145,13 @@ Scope {
         console.info("taylor-away: she is back; everything returns");
     }
     function reset() {
-        phase = "off"; t = 0;
+        phase = "off"; t = 0; askedAgain = false;
     }
     property double lockAskedMs: 0
+    property string lockMode: "now"
     function lockNow(mode) {
         lockAskedMs = Date.now();
+        lockMode = mode;
         noLock = 0;        // a look left over from an earlier lock never counts toward this one
         Quickshell.execDetached(["env", "TAYLOR_DESKTOP_DIR=" + Quickshell.shellDir, "/usr/libexec/taylor-lock", mode]);
     }
@@ -178,8 +180,11 @@ Scope {
     // If the lock screen's own word never reaches us, its state file does: the cover never stays up after an unlock.
     // And if no lock screen is running at all (it never started, or it ended without a word), the cover must not stay:
     // 2026-12-13 her desktop stayed under this cover after an unlock (sky moving, no dock, keys taken) until a reboot.
-    // Two looks in a row with no lock running (the hyprlock fallback starts a moment after her lock screen ends).
+    // Two looks in a row with no lock running (the hyprlock fallback starts a moment after her lock screen ends). While
+    // the cover is up it takes the keys, so it may be all that stands in front of an unlocked desktop: the first time,
+    // the lock is asked for again (she may type her password once more); only if there is still none is the cover lifted.
     property int noLock: 0
+    property bool askedAgain: false
     Process {
         id: stateRead
         command: ["sh", "-c", "if [ -e \"" + aw.run + "/taylor-lock.pid\" ] || pgrep -u \"$(id -u)\" -x hyprlock >/dev/null; then echo RUNNING; fi; "
@@ -192,7 +197,16 @@ Scope {
                 const st = txt.replace("RUNNING", "").trim();
                 if (st === "unlocked") { aw.noLock = 0; aw.unlocked("state file"); return; }
                 aw.noLock = running ? 0 : aw.noLock + 1;
-                if (aw.noLock >= 2) { aw.noLock = 0; console.warn("taylor-away: no lock screen is running; the cover comes down"); aw.unlocked("no lock screen running"); }
+                if (aw.noLock < 2) return;
+                aw.noLock = 0;
+                if (!aw.askedAgain) {
+                    aw.askedAgain = true;
+                    console.warn("taylor-away: no lock screen is running; asking for it again");
+                    aw.lockNow(aw.lockMode);
+                    return;
+                }
+                console.warn("taylor-away: no lock screen is running; the cover comes down");
+                aw.unlocked("no lock screen running");
             }
         }
     }
