@@ -925,6 +925,15 @@ function T.focusWindow(key)
 end
 -- the title bar's other two buttons (hyprbars): close asks the app politely (it can still say "save changes?"), the
 -- square fills the whole screen and a second click puts it back (as the app's own square does, T.maximizeAsked)
+-- the picture viewer's full-screen button (and F / double-click there): "hyprctl dispatch fullscreen" errors under
+-- this Lua settings file, so the button did nothing. This flips the window she is in between full screen and back.
+function T.toggleFull()
+    local w = hl.get_active_window(); if not w then return "no window" end
+    local on = (w.fullscreen or 0) == 2
+    dsp(hl.dsp.window.fullscreen({ window = w, mode = "fullscreen", action = on and "unset" or "set" }))
+    log((on and "out of" or "into") .. " full screen: " .. tostring(w.class))
+    return on and "off" or "on"
+end
 function T.closeActive()
     local w = hl.get_active_window(); if not w then return "no window" end
     dsp(hl.dsp.window.close({ window = w })); return "ok"

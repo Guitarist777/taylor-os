@@ -358,7 +358,7 @@ ShellRoot {
     property bool full: false
     function toggleFull() {
         full = !full;
-        Quickshell.execDetached(["hyprctl", "dispatch", "fullscreen", "0"]);
+        Quickshell.execDetached(["hyprctl", "eval", "if taylor and taylor.toggleFull then taylor.toggleFull() end"]);
     }
 
     // for the checks: what is showing
