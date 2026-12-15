@@ -95,7 +95,7 @@ PanelWindow {
             if (!t) t = all.find((x) => (x.appId || "") === sw.pendingApp && (x.title || "") === sw.pendingTitle) || null;
             if (!t) t = all.find((x) => (x.appId || "") === sw.pendingApp) || null;
             if (t) t.activate();
-            else if (sw.pendingApp) Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "class:^" + sw.pendingApp.replace(/[^A-Za-z0-9._-]/g, ".") + "$"]);
+            else if (sw.pendingApp) Quickshell.execDetached(["hyprctl", "eval", "if taylor and taylor.focusWindow then taylor.focusWindow(\"" + sw.pendingApp.replace(/[^A-Za-z0-9._-]/g, "") + "\") end"]);
             if (!t) console.info("taylor-switcher: the picked window had a new handle; focused " + (sw.pendingApp || "nothing"));
             sw.pending = null;
         }

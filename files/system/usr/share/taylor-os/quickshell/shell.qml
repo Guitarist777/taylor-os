@@ -94,7 +94,7 @@ ShellRoot {
             const addr = String(ev.data).split(",")[0];
             if (!/^[0-9a-fA-F]+$/.test(addr)) return;
             console.info("taylor-desktop: the app she opened gets the keyboard");
-            Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "address:0x" + addr]);
+            Quickshell.execDetached(["hyprctl", "eval", "if taylor and taylor.focusWindow then taylor.focusWindow(\"" + addr + "\") end"]);
         }
     }
 

@@ -907,6 +907,22 @@ function T.unminimize(key)
     T.dirty = true
     return pick
 end
+-- Give a window the keyboard: by its address (with or without 0x) or its class. For the desktop (shell.qml: an app she
+-- just opened from the dock, taskbar or launcher) and the window switcher's fallback. "hyprctl dispatch focuswindow"
+-- no longer works with these Lua settings (it only answers "')' expected"; found 2026-12-14), so they call this.
+function T.focusWindow(key)
+    if not key or key == "" then return "" end
+    local w = byAddr(tostring(key))
+    if not w then
+        for _, x in ipairs(hl.get_windows() or {}) do
+            if (x.class or "") == key then w = x; break end
+        end
+    end
+    if not w then log("focus: no window " .. tostring(key)); return "" end
+    dsp(hl.dsp.focus({ window = w }))
+    log("focus: " .. tostring(w.class))
+    return tostring(w.address)
+end
 -- the title bar's other two buttons (hyprbars): close asks the app politely (it can still say "save changes?"), the
 -- square fills the whole screen and a second click puts it back (as the app's own square does, T.maximizeAsked)
 function T.closeActive()
