@@ -11,7 +11,7 @@ PROBE="quickshell ipc --pid $QPID call screens probe"
 MON='$(hyprctl -j monitors all | python3 -c "import json,sys; print([m[\"name\"] for m in json.load(sys.stdin) if \"FALLBACK\" not in m[\"name\"]][0])")'
 OFF="M=$MON; echo monitor \$M; hyprctl eval \"hl.monitor({output=\\\"\$M\\\", disabled=true})\"; sleep 1; hyprctl -j monitors | grep -c '\"name\"'"
 ON="M=$MON; hyprctl eval \"hl.monitor({output=\\\"\$M\\\", disabled=false, mode=\\\"highrr\\\", position=\\\"auto\\\", scale=\\\"auto\\\"})\"; sleep 2; hyprctl -j monitors | grep -q \"\\\"\$M\\\"\" || { echo 'monitor still off: reloading Hyprland settings'; hyprctl reload; sleep 3; }; echo MONITORS \$(hyprctl monitors | grep -oE '^Monitor [^ ]+' | cut -d' ' -f2)"
-START='export WAYLAND_DISPLAY=$(basename $(ls /run/user/1000/wayland-* | grep -v lock | head -1)); pkill -u tester -x quickshell; sleep 2; setsid -f env QSG_RENDER_LOOP=threaded '
+START='export WAYLAND_DISPLAY=$(basename $(ls /run/user/1000/wayland-* | grep -v lock | head -1)); pkill -u tester -x quickshell; sleep 2; setsid -f env -u XDG_SESSION_ID QSG_RENDER_LOOP=threaded '
 PIECES="for n in taylor-dock taylor-dial taylor-clock taylor-tray taylor-sky; do hyprctl layers | grep -q \"namespace: \$n,\" && echo HAS \$n || echo MISSING \$n; done"
 
 vm desktopwake-0 "$WH"
