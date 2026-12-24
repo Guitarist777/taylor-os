@@ -19,6 +19,6 @@ vm term-hello \
   "$(ok 'help says what works here' "KITTY_WINDOW_ID=1 bash -ic 'help' 2>/dev/null | grep -q 'Copy and paste'")" \
   "$(ok 'help <command> is still the shell s own help' "KITTY_WINDOW_ID=1 bash -ic 'help cd' 2>/dev/null | grep -q '^cd: cd'")" \
   "$(ok 'outside kitty nothing changes (no TaylorOS line)' "env -u KITTY_WINDOW_ID python3 -c 'import pty; pty.spawn([\"bash\", \"-i\", \"-c\", \"true\"])' > /tmp/plain.txt 2>&1; [ -s /tmp/plain.txt ] && ! grep -q 'TAYLOR OS' /tmp/plain.txt")"
-vm term-open "hyprctl dispatch exec 'kitty --class termlook' >/dev/null; sleep 4; hyprctl clients | grep -c termlook"
+vm term-open "hyprctl eval 'hl.exec_cmd(\"kitty --class termlook\")'; sleep 4; hyprctl clients | grep -c termlook"
 shot term-1-window
 vm term-end "pkill -u tester -f '[k]itty --class termlook'; true"

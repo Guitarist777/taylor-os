@@ -67,7 +67,7 @@ vm shots-area \
 vm shots-target \
   "$WL" \
   "python3 /tmp/s.py droptarget; rm -f /tmp/drop.txt; (setsid quickshell -p /tmp/droptest >/tmp/droptest.log 2>&1 &); sleep 4" \
-  "hyprctl dispatch movewindowpixel 'exact 80 120,title:^(droptest)\$' >/dev/null; sleep 1; python3 /tmp/s.py drop"
+  "hyprctl eval 'for _, w in ipairs(hl.get_windows() or {}) do if w.title == \"droptest\" then hl.dispatch(hl.dsp.window.move({ window = w, x = 80, y = 120 })) end end'; sleep 1; python3 /tmp/s.py drop"
 read DX DY < <(tr -d '\r' < out/shots-target.txt | grep -oE 'DROP [0-9]+ [0-9]+' | tail -1 | cut -d' ' -f2-)
 $V key print; sleep 2
 vm shots-drag-where "$LAYER"

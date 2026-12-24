@@ -88,7 +88,7 @@ vm winbar-closed "$(ok 'a click anywhere else closes the menu' "! $(has taylor-t
 # a maximised window stops at the taskbar, as on Windows (the title bar's square, on the terminal)
 BOT="hyprctl -j clients | python3 -c 'import json,sys; c=[c for c in json.load(sys.stdin) if c[\"class\"]==\"kitty\"][-1]; print(\"BOTTOM\", c[\"at\"][1] + c[\"size\"][1], \"TOP\", c[\"at\"][1], \"FS\", c[\"fullscreen\"])'"
 vm winbar-max \
-  "hyprctl dispatch focuswindow class:kitty >/dev/null 2>&1; hyprctl eval 'return taylor.squareActive()'; sleep 1.5; $BOT" \
+  "hyprctl eval 'return taylor.focusWindow(\"kitty\")'; hyprctl eval 'return taylor.squareActive()'; sleep 1.5; $BOT" \
   "$(ok 'a maximised window stops at the taskbar and is a plain window' "$BOT | awk '{exit !(\$2 <= $SH - 40 && \$2 >= $SH - 120 && \$6 == 0)}'")"
 shot winbar-6b-maximised
 vm winbar-unmax "hyprctl eval 'return taylor.squareActive()'; sleep 1; $BOT"
