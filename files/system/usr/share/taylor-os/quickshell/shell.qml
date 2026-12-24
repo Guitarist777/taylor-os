@@ -287,6 +287,9 @@ ShellRoot {
         target: "gaming"
         function set(on: bool): void { Theme.gameStill = on; console.info("taylor-desktop: gaming mode " + (on ? "on: holding still" : "off")); }
         function state(): string { return Theme.gameStill ? "on" : "off"; }
+        // any game open, in a window too: only the sky holds still (her ask 2026-12-24)
+        function sky(hold: bool): void { Theme.skyStill = hold; }
+        function skystate(): string { return Theme.skyStill ? "still" : "moving"; }
     }
     IpcHandler {
         target: "notes"

@@ -12,6 +12,9 @@ While a game is full screen (or fills the whole screen, as borderless games do):
     wait as dots on the dial, out of sight behind the game.
 About 10 seconds after no game is full screen any more, everything goes back as it was.
 
+While any game is open at all, in a window or minimised too, the sky behind the desktop holds still (Theme.skyStill; her
+ask 2026-12-24: the rain "should pause when games open"). Nothing else changes for a game that is not full screen.
+
 What counts as a game: a window whose process descends from Steam's game launcher (reaper / SteamLaunch), Proton or
 Wine (a Windows .exe, which is how EA and Battle.net games run through Lutris), Lutris, or gamescope; or a window whose
 class is steam_app_<number>. A full-screen video in a browser is not a game.
@@ -33,6 +36,7 @@ TIMERS = ["taylor-backup.timer", "taylor-drive-sync.timer", "taylor-ark.timer", 
 SLOW = ["taylor-server.service", "ollama.service"]
 FAST_PROFILE = "throughput-performance-bazzite"
 POLL_S = 2.0
+SKY_AGAIN = 15                     # polls between reminders while a game is open: a desktop that restarted has forgotten
 OFF_AFTER = 5                      # polls with no game before it ends (about 10 s)
 
 
@@ -115,12 +119,16 @@ def fills(client, monitors):
     return False
 
 
-def game_now():
+def games_now():
+    """(the game that fills a screen or "", is any game open at all)"""
     mons = hypr("monitors")
-    for c in hypr("clients"):
-        if c.get("mapped", True) and not c.get("hidden") and fills(c, mons) and is_game(c):
-            return c.get("class") or "?"
-    return ""
+    games = [c for c in hypr("clients") if c.get("mapped", True) and is_game(c)]
+    full = next((c.get("class") or "?" for c in games if not c.get("hidden") and fills(c, mons)), "")
+    return full, bool(games)
+
+
+def sky(hold):
+    run(["quickshell", "ipc", "call", "gaming", "sky", "true" if hold else "false"], timeout=5)
 
 
 def taylor_flag():
@@ -197,10 +205,16 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))     # systemd's stop: put everything back on the way out
     if os.path.exists(STATE):
         stop("left on by an earlier run")
-    on, misses = False, 0
-    log("watching for a full-screen game")
+    on, misses, held, n = False, 0, None, 0
+    log("watching for games")
     while True:
-        g = game_now()
+        g, any_open = games_now()
+        n = n + 1 if any_open == held else 0
+        if any_open != held or (any_open and n % SKY_AGAIN == 0):
+            sky(any_open)
+            if any_open != held and (any_open or held):
+                log("the sky " + ("holds still: a game is open" if any_open else "moves again: no game is open"))
+            held = any_open
         if g and not on:
             start(g)
             on, misses = True, 0

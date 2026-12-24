@@ -58,6 +58,7 @@ Singleton {
     // ---- reduced motion ----
     property bool systemStill: false
     property bool gameStill: false                  // gaming mode (taylor-gamewatch): a full-screen game, so nothing moves behind it
+    property bool skyStill: false                   // any game open, full screen or not (taylor-gamewatch): only the sky holds still
     readonly property bool still: Prefs.reduceMotion || systemStill || gameStill || Quickshell.env("TAYLOR_STILL") === "1"
     Process {
         running: true
