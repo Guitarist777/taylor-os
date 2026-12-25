@@ -69,36 +69,13 @@ PanelWindow {
         if (!open) return;
         const t = items[sel];
         open = false;
+        const wasPeeking = peeking;
         if (peeking) { peeking = false; if (!t) Quickshell.execDetached(["hyprctl", "eval", "if taylor and taylor.unpeek then taylor.unpeek() end"]); }
         if (t) {
             console.info("taylor-switcher: switch to " + (t.appId || "?"));
-            // windows put aside by Windows key + D come back first (windows.lua), then this one comes forward
-            Quickshell.execDetached(["hyprctl", "eval", "if taylor and taylor.unhide then taylor.unhide() end; if taylor and taylor.unminimize then taylor.unminimize('" + String(t.appId || "").replace(/'/g, "") + "') end"]);
-            pending = t;
-            pendingApp = String(t.appId || "");
-            pendingTitle = String(t.title || "");
-            later.restart();
+            Bring.to(t, wasPeeking);          // at once, unless it was put away (Bring.qml)
         }
         items = [];
-    }
-    property var pending: null
-    property string pendingApp: ""
-    property string pendingTitle: ""
-    // A minimised window coming back can get a NEW handle, so the one picked may be gone by now (her log 2026-12-08:
-    // "Property 'activate' ... is not a function", the switch silently did nothing). Use the live one with the same app and
-    // title, else the same app, else ask Hyprland to focus that app.
-    Timer {
-        id: later; interval: 150
-        onTriggered: {
-            const all = ToplevelManager.toplevels.values;
-            let t = all.indexOf(sw.pending) >= 0 ? sw.pending : null;
-            if (!t) t = all.find((x) => (x.appId || "") === sw.pendingApp && (x.title || "") === sw.pendingTitle) || null;
-            if (!t) t = all.find((x) => (x.appId || "") === sw.pendingApp) || null;
-            if (t) t.activate();
-            else if (sw.pendingApp) Quickshell.execDetached(["hyprctl", "eval", "if taylor and taylor.focusWindow then taylor.focusWindow(\"" + sw.pendingApp.replace(/[^A-Za-z0-9._-]/g, "") + "\") end"]);
-            if (!t) console.info("taylor-switcher: the picked window had a new handle; focused " + (sw.pendingApp || "nothing"));
-            sw.pending = null;
-        }
     }
     function cancel() { idle.stop(); if (open) { open = false; items = []; console.info("taylor-switcher: closed, nothing changed"); } unpeek(); }
 

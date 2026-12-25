@@ -86,8 +86,6 @@ Scope {
     }
 
     // ---- doing things ----
-    property var pendingBring: null
-    Timer { id: bringLater; interval: 150; onTriggered: { const all = ToplevelManager.toplevels.values; if (tb.pendingBring && all.indexOf(tb.pendingBring) >= 0) tb.pendingBring.activate(); tb.pendingBring = null; } }
     function clicked(b) {
         console.info("taylor-taskbar: click " + b.k + (b.n ? " (" + b.n + " open" + (b.act ? ", the one she is in" : "") + ")" : ""));
         if (dock.apps[b.k]) { dock.launch(b.k); return; }
@@ -98,8 +96,7 @@ Scope {
         }
         if (ts.length) {
             const w = ts[ts.length - 1];
-            Quickshell.execDetached(["hyprctl", "eval", "if taylor and taylor.unhide then taylor.unhide() end; if taylor and taylor.unminimize then taylor.unminimize('" + String(w.appId || "").replace(/'/g, "") + "') end"]);
-            tb.pendingBring = w; bringLater.restart();
+            Bring.to(w);
             return;
         }
         const e = entryOf(b.k);
