@@ -14,7 +14,7 @@ if [ -n "${BASH_VERSION:-}" ] && [ -n "${KITTY_WINDOW_ID:-}" ] && [[ $- == *i* ]
     Ctrl+C         copy what's selected (with nothing selected, it stops the running command)
     Ctrl+V         paste (right-click pastes too)
     Ctrl+A         copy everything in this window
-    drag over text copies it
+    drag over text selects it (what you copied before stays until you press Ctrl+C)
 
   Handy
     open <thing>   open a file, folder or link in its own app   (open .  opens this folder)
