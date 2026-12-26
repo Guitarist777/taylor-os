@@ -94,7 +94,8 @@ vm dial-7c "\$Q call taylor close; sleep 1; echo hidden"
 vm dial-7t \
   "printf '{\"up\": true, \"thinking\": false, \"waiting\": 0, \"since\": 0, \"timer\": 272}' > /tmp/state.json; sleep 4.5" \
   "\$Q call taylor state" \
-  "$(ok 'a running timer counts down under her dial' "a=\$(\$Q call taylor state); sleep 2.2; b=\$(\$Q call taylor state); echo \"\$a\" | grep -qE 'line=4:[23][0-9]' && echo \"\$b\" | grep -qE 'line=4:[23][0-9]' && [ \"\$a\" != \"\$b\" ]")"
+  "left() { \$Q call taylor state | sed -nE 's/.*line=([0-9]+):([0-9]+).*/\1 \2/p' | awk '{print \$1*60+\$2}'; }; a=\$(left); sleep 5; b=\$(left); d=\$((a-b)); echo \"left \$a then \$b\"" \
+  "$(ok 'a running timer counts down under her dial' "[ \"\$a\" -gt 240 ] && [ \"\$a\" -le 272 ] && [ \"\$d\" -ge 4 ] && [ \"\$d\" -le 8 ]")"
 shot dial-7-timer
 vm dial-7u \
   "printf '{\"up\": true, \"thinking\": false, \"waiting\": 0, \"since\": 0, \"timer\": null}' > /tmp/state.json; sleep 4.5" \

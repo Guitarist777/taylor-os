@@ -12,7 +12,9 @@
 #   The log gets which door, never a key.
 # Usage: fake_taylor.py TOKEN STATE_FILE LOG_FILE
 import json
+import os
 import sys
+import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -78,6 +80,8 @@ class H(BaseHTTPRequestHandler):
                     st = json.load(f)
             except (OSError, ValueError):
                 st = {"up": True, "thinking": False, "waiting": 0, "since": 0}
+            if st.get("timer"):      # seconds left, like the real one: counted from when the file was written
+                st["timer"] = max(0, round(st["timer"] - (time.time() - os.path.getmtime(STATE)))) or None
             log("STATE ok thinking=%s waiting=%s" % (st.get("thinking"), st.get("waiting")))
             return self.reply(200, st)
         if self.path.startswith("/?ask="):
@@ -151,5 +155,4 @@ class H(BaseHTTPRequestHandler):
         return self.reply(200, {"nonce": nonce, "expires_s": 60})
 
 
-import os
 ThreadingHTTPServer(("127.0.0.1", int(os.environ.get("FAKE_PORT", "8080"))), H).serve_forever()
