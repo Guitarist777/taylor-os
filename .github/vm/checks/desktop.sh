@@ -44,6 +44,10 @@ vm desktop-clip \
   "$(ok 'the clipboard keeper is running (once)' "[ \$(pgrep -u tester -fc '^wl-paste --type text --watch /usr/libexec/taylor-clip-keep seen') -eq 1 ]")" \
   "$W; (wl-copy --foreground 'made-up copied text' & echo \$! > /tmp/cp.pid); sleep 1.5; wl-paste -n; kill \$(cat /tmp/cp.pid); sleep 2; echo \"after: \$(wl-paste -n)\"" \
   "$(ok 'copied text stays copied after the app it came from closes' "$W; [ \"\$(wl-paste -n)\" = 'made-up copied text' ]")"
+# ...and never puts an OLD copy on top of a new one (an app lets go of the old text and offers the new one right after, as Chromium does)
+vm desktop-clip-new \
+  "$W; n=0; for i in 1 2 3 4 5 6 7 8 9 10; do wl-copy --foreground \"old \$i\" & p=\$!; sleep 0.2; kill \$p; wl-copy \"new \$i\"; sleep 0.8; [ \"\$(wl-paste -n)\" = \"new \$i\" ] && n=\$((n+1)); done; echo \$n > /tmp/clipnew; echo \"right \$n of 10\"" \
+  "$(ok 'the newest copy is the one that pastes, 10 of 10' "[ \"\$(cat /tmp/clipnew)\" = 10 ]")"
 # Ctrl + Shift + Esc: the Task Manager, as on Windows
 $V key ctrl-shift-esc; sleep 6
 vm desktop-taskman \

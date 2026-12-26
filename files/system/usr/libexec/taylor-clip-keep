@@ -18,7 +18,16 @@ case "${1:-}" in
         exec 9>&-
         case "${CLIPBOARD_STATE:-}" in
             data) umask 077; head -c 2000000 > "$keep.new" && mv -f "$keep.new" "$keep" ;;
-            nil) if [ -s "$keep" ]; then wl-copy --type text/plain < "$keep"; fi ;;
+            nil) [ -s "$keep" ] || exit 0
+                 # Empty does not mean her app closed: Discord, Edge and every Chromium app empty the clipboard for a few
+                 # thousandths of a second each time they copy. Offering the old text at once landed ON TOP of the new copy
+                 # (2026-12-26, "still having copy and paste issues": right 2 of 30 in a Chromium window). So: wait, and
+                 # only put it back if nothing newer came and the clipboard is still empty.
+                 was=$(stat -c %i.%y "$keep")
+                 ( sleep 0.4
+                   [ "$(stat -c %i.%y "$keep" 2>/dev/null)" = "$was" ] || exit 0
+                   [ -z "$(timeout 1 wl-paste -l 2>/dev/null | head -1)" ] || exit 0
+                   exec wl-copy --type text/plain < "$keep" ) >/dev/null 2>&1 </dev/null & ;;
             clear|sensitive) rm -f "$keep" "$keep.new" ;;
         esac ;;
     *) echo "usage: taylor-clip-keep start" >&2; exit 2 ;;
