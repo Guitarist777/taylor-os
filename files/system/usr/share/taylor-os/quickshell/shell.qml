@@ -134,9 +134,10 @@ ShellRoot {
     readonly property string dialLine: dialBusy && !askThinking ? dialStatus
         : dialStatus !== "ALL CLEAR." && !askThinking ? dialStatus
         : thinking ? "THINKING."
+        : taylor.timerLeft > 0 ? taylor.timerText          // a timer she set: 4:32, counting down
         : her.wants ? (taylor.waiting > 1 ? taylor.waiting + " THINGS ARE WAITING." : "1 THING IS WAITING.")
         : waitingAll === 1 ? "ONE NEW." : waitingAll > 1 ? waitingAll + " NEW." : "ALL CLEAR."
-    onDialLineChanged: console.info("taylor-desktop: status " + dialLine)
+    onDialLineChanged: if (taylor.timerLeft <= 0) console.info("taylor-desktop: status " + dialLine)      // not once a second while a timer counts
     // what TAYLOR has waiting is one line in her list (and so one dot and part of the count)
     property var taylorNote: null
     property int taylorSeen: 0        // how many were waiting when she last opened them from the list

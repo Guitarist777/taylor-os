@@ -2,7 +2,7 @@
 # Made-up data only: a made-up TAYLOR (.github/vm/fake_taylor.py) with a made-up token, made-up notifications, a
 # made-up folder. Nothing of hers.
 . .github/vm/checks/lib.sh
-expect dial 44
+expect dial 46
 B='export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus'
 L='timeout 8 quickshell log --pid $(pgrep -u tester -x quickshell | head -1) 2>&1'
 # which layer level each of her pieces is on (0 background, 1 bottom, 2 top, 3 overlay)
@@ -90,6 +90,15 @@ vm dial-7b "$(ok 'the Got a sec? line tucks away after about 9 s while she keeps
   "$(ok 'opening her shows what she wanted as her first message' "\$Q call taylor last | grep -q '^her|instant|' && \$Q call taylor panel | grep -q 'wants=false '")"
 shot dial-6b-what-she-wanted
 vm dial-7c "\$Q call taylor close; sleep 1; echo hidden"
+# a timer she set with TAYLOR counts down under the dial, and goes when it is over (2026-12-26)
+vm dial-7t \
+  "printf '{\"up\": true, \"thinking\": false, \"waiting\": 0, \"since\": 0, \"timer\": 272}' > /tmp/state.json; sleep 4.5" \
+  "\$Q call taylor state" \
+  "$(ok 'a running timer counts down under her dial' "a=\$(\$Q call taylor state); sleep 2.2; b=\$(\$Q call taylor state); echo \"\$a\" | grep -qE 'line=4:[23][0-9]' && echo \"\$b\" | grep -qE 'line=4:[23][0-9]' && [ \"\$a\" != \"\$b\" ]")"
+shot dial-7-timer
+vm dial-7u \
+  "printf '{\"up\": true, \"thinking\": false, \"waiting\": 0, \"since\": 0, \"timer\": null}' > /tmp/state.json; sleep 4.5" \
+  "$(ok 'and it goes when the timer is over' "! \$Q call taylor state | grep -qE 'line=[0-9]+:'")"
 vm dial-8 "printf '{\"up\": true, \"thinking\": false, \"waiting\": 0, \"since\": 0}' > /tmp/state.json; sleep 4.5; \$Q call taylor state"
 
 # Ask TAYLOR from her launcher, with the keys she would press

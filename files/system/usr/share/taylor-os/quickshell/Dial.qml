@@ -62,7 +62,7 @@ PanelWindow {
     property real tk: thinking ? 1 : 0
     Behavior on tk { NumberAnimation { duration: 400; easing.type: Easing.InOutQuad } }
     onThinkingChanged: console.info("taylor-dial: thinking", thinking)
-    onStatusChanged: { console.info("taylor-dial: status " + status); art.requestPaint(); }
+    onStatusChanged: { if (!/^\d+:/.test(status)) console.info("taylor-dial: status " + status); art.requestPaint(); }
 
     property real spin: 0
     property real lastT: Date.now() / 1000

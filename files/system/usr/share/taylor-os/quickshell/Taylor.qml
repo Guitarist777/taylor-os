@@ -2,7 +2,8 @@
 // a separate program that runs on this PC as a local server at http://127.0.0.1:8080. This one file is the only place
 // the desktop talks to it, so the real TAYLOR can be swapped in (or out) here alone.
 //
-//   GET  /desktop/state   (bearer token) -> {"up": true, "thinking": bool, "waiting": int, "since": unix time}
+//   GET  /desktop/state   (bearer token) -> {"up": true, "thinking": bool, "waiting": int, "since": unix time,
+//                         "timer": seconds left on her soonest timer, or null (2026-12-26)}
 //   POST /desktop/ask     (bearer token) {"text": "..."} -> {"nonce": "..."}, then her page opens at /?ask=<nonce>
 //                         and TAYLOR's page sends the text as her message.
 //
@@ -24,6 +25,23 @@ Scope {
     property bool thinking: false
     property int waiting: 0
     property real since: 0
+
+    // a timer she set with TAYLOR counts down under the dial. The server gives the seconds left every 2 seconds; between
+    // answers the desktop counts by the clock. Nothing ticks when no timer runs.
+    property real timerEnd: 0
+    property int timerLeft: 0
+    readonly property string timerText: timerLeft <= 0 ? "" : (timerLeft >= 3600 ? Math.floor(timerLeft / 3600) + ":" + String(Math.floor(timerLeft % 3600 / 60)).padStart(2, "0") : Math.floor(timerLeft / 60))
+        + ":" + String(timerLeft % 60).padStart(2, "0")
+    function timerNow() { timerLeft = timerEnd > 0 ? Math.max(0, Math.ceil((timerEnd - Date.now()) / 1000)) : 0; if (timerLeft === 0) timerEnd = 0; }
+    function timerFrom(s) {
+        const n = Number(s);
+        if (!(n > 0)) { if (timerEnd > 0) console.info("taylor-hook: timer over"); timerEnd = 0; timerLeft = 0; return; }
+        const end = Date.now() + n * 1000;
+        if (timerEnd <= 0) console.info("taylor-hook: a timer runs");
+        if (Math.abs(end - timerEnd) > 1500) timerEnd = end;      // whole seconds only: a small difference is rounding, not a new timer
+        timerNow();
+    }
+    Timer { interval: 250; repeat: true; running: t.timerEnd > 0; onTriggered: t.timerNow() }
 
     property string token: ""
     readonly property bool hasToken: token.length > 0
@@ -52,7 +70,7 @@ Scope {
     // the file may only appear later (TAYLOR installed or set up after she signed in): look again every 30 seconds
     Timer { interval: 30000; repeat: true; running: !t.hasToken; onTriggered: envFile.reload() }
 
-    function down() { up = false; thinking = false; waiting = 0; }
+    function down() { up = false; thinking = false; waiting = 0; timerFrom(0); }
 
     // one request at a time; a request that does not answer within 4 s counts as no answer
     property var busyReq: null
@@ -72,6 +90,7 @@ Scope {
             t.thinking = j.thinking === true;
             t.waiting = Math.max(0, parseInt(j.waiting) || 0);
             t.since = Number(j.since) || 0;
+            t.timerFrom(j.timer);
         };
         r.open("GET", base + "/desktop/state");
         r.setRequestHeader("Authorization", "Bearer " + token);
