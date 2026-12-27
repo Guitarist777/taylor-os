@@ -790,7 +790,11 @@ hl.bind(mod .. " + down",  function() T.key("down") end)
 hl.bind(mod .. " + V",     function() T.unsnap() end)
 -- Switching windows (her ask 2026-11-22, the Mac's Cmd + Tab): Windows key + Tab, or Alt + Tab, shows her open windows
 -- (the desktop's Switcher.qml); Tab moves along while the key is held, Shift + Tab goes back, letting go switches.
-local function sw(what) hl.dispatch(hl.dsp.exec_cmd("quickshell ipc call switcher " .. what)) end
+local swHeld = false      -- Tab was pressed since the Windows key or Alt went down
+local function sw(what)
+    swHeld = what ~= "commit"
+    hl.dispatch(hl.dsp.exec_cmd("quickshell ipc call switcher " .. what))
+end
 for _, m in ipairs({ "SUPER", "ALT" }) do
     pcall(hl.unbind, m .. " + Tab")
     hl.bind(m .. " + Tab",         function() sw("next") end)
@@ -800,7 +804,10 @@ end
 -- (the Windows key is caught both with and without its own modifier still set: the 2026-11-22 test PC saw neither
 -- reach the desktop with only the first; Alt + Alt_L worked)
 for _, k in ipairs({ "SUPER + Super_L", "Super_L", "SUPER + Super_R", "Super_R", "ALT + Alt_L", "Alt_L" }) do
-    pcall(hl.bind, k, function() sw("commit") end, { release = true, non_consuming = true })
+    -- transparent (2026-12-27): without it Hyprland drops this release once Alt + Tab itself has fired, so after a quick tap
+    -- (Alt let go before the strip was up to see it) nobody switched: the strip stayed over her screen and took every
+    -- click (virtual PC: 6 taps of 6). It asks the desktop only when Tab was pressed, not on every Alt or Windows key.
+    pcall(hl.bind, k, function() if swHeld then sw("commit") end end, { release = true, non_consuming = true, transparent = true })
 end
 
 -- Show desktop (her ask 2026-11-22, Windows key + D as on Windows: "i couldn't get out" of a full-screen game). The windows

@@ -130,6 +130,20 @@ s = s.replace(lis, lis + """    static auto PTAYLOR1 = Event::bus()->m_events.wi
 open(p, "w").write(s)
 print("hyprbars: TAYLOR OS minimise patch applied")
 PY
+  # TAYLOR OS patch 3 (2026-12-27, her report: a small window's title bar "starts tripping out and fading in and out"): the
+  # bar's fill is drawn through a stencil that keeps it off the window itself. Hyprland's blur ends with the stencil locked
+  # against writing (glStencilMask(0x00), OpenGL.cpp renderTextureWithBlurInternal), and the plugin cleared the stencil
+  # without unlocking it first, so the clear did nothing and the fill was skipped wherever the blur had left marks: what is
+  # behind showed through the bar, with the title and buttons still drawn. Now it unlocks the stencil before clearing it.
+  python3 - hyprland-plugins-0.57.0/hyprbars/barDeco.cpp <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read()
+old = "        glClearStencil(0);\n        glClear(GL_STENCIL_BUFFER_BIT);\n\n        g_pHyprOpenGL->setCapStatus(GL_STENCIL_TEST, true);\n"
+if s.count(old) != 1:
+    sys.exit("hyprbars: the TAYLOR OS stencil patch no longer applies")
+open(p, "w").write(s.replace(old, "        glStencilMask(0xFF); // TAYLOR OS: Hyprland's blur leaves it at 0, and a clear obeys it\n" + old))
+print("hyprbars: TAYLOR OS stencil patch applied")
+PY
   tar czf v0.57.0.tar.gz hyprland-plugins-0.57.0
   rm -rf hyprland-plugins-0.57.0 )
 dnf5 -y builddep "$TOP/SPECS/hyprland-plugins.spec"
