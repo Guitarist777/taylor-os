@@ -2,7 +2,7 @@
 # mouse and keys: open a folder, the path, back, Grid / List, search, copy and paste, rename, a new folder, the trash and
 # putting back, a picture opening in her Viewer, the right-click menu, and the dock's Files.
 . .github/vm/checks/lib.sh
-expect files 20
+expect files 24
 W=1280; HH=800
 FS='$(quickshell ipc --pid $(pgrep -n -f "quickshell -p /usr/share/taylor-os/files") call files state)'
 FWIN="hyprctl -j clients | python3 -c 'import json,sys; c=[c for c in json.load(sys.stdin) if c[\"title\"].endswith(\" — Files\")]; print(\"FWIN\", *([c[0][\"at\"][0], c[0][\"at\"][1], c[0][\"size\"][0], c[0][\"size\"][1]] if c else [\"none\"]))'"
@@ -72,5 +72,30 @@ p=$(pos renamed.txt); [ -n "$p" ] && $V rclick ${p% *} ${p#* } $W $HH; sleep 1
 vm files-menu "$(ok 'a right click on a file gives its menu' "echo $FS | grep -q 'menu=true' && echo $FS | grep -q 'picked=renamed.txt '")" "echo $FS"
 click menu-path 1.2
 vm files-menu-act "$(ok '...and Copy its address copies the file s address' "export WAYLAND_DISPLAY=\$(cd \"\$XDG_RUNTIME_DIR\" && ls wayland-? | head -1); [ \"\$(wl-paste --no-newline 2>/dev/null)\" = /home/tester/ftest/renamed.txt ] && echo $FS | grep -q 'menu=false'")" "wl-paste --no-newline; echo; echo $FS"
+# several picked things travel together (her report 2026-12-27), into another program: with Ctrl let go, and with Ctrl still held as the drag starts
+DROPQML=$(printf '%s' 'import Quickshell
+import Quickshell.Wayland
+import QtQuick
+PanelWindow {
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "filesdrop"
+    anchors { right: true; bottom: true }
+    implicitWidth: 260; implicitHeight: 220
+    color: "#203040"
+    DropArea { anchors.fill: parent; onDropped: (d) => { d.acceptProposedAction(); Quickshell.execDetached(["sh", "-c", "printf %s \"$1\" > /tmp/fdrop.txt", "sh", d.urls.length + " " + d.urls.join(" ")]); } }
+}' | base64 -w0)
+vm files-drop-target "mkdir -p /tmp/fdrop; echo $DROPQML | base64 -d > /tmp/fdrop/shell.qml; rm -f /tmp/fdrop.txt; (setsid quickshell -p /tmp/fdrop >/tmp/fdrop.log 2>&1 &); sleep 3; hyprctl layers | grep -c filesdrop"
+ctrlclick() { local p; p=$(pos "$1"); [ -n "$p" ] && $V drag $p $p $W $HH ctrl; sleep 0.8; }
+dropit() { local p; p=$(pos "$1"); [ -n "$p" ] && $V drag $p $((W - 130)) $((HH - 110)) $W $HH $2; sleep 1.5; }
+BOTH='grep -q "^2 " /tmp/fdrop.txt && grep -q renamed.txt /tmp/fdrop.txt && grep -q report.pdf /tmp/fdrop.txt'
+click renamed.txt; ctrlclick report.pdf
+vm files-pick2 "$(ok 'Ctrl + click picks a second file' "echo $FS | grep -qE 'picked=(renamed.txt.report.pdf|report.pdf.renamed.txt) '")" "echo $FS"
+dropit report.pdf
+vm files-drag2 "$(ok 'dragging two picked files into another program carries both' "$BOTH")" "cat /tmp/fdrop.txt; tail -3 /tmp/fdrop.log; echo $FS; rm -f /tmp/fdrop.txt"
+shot files-5-drag
+dropit report.pdf ctrl
+vm files-drag2ctrl "$(ok '...and both again with Ctrl still held when the drag starts' "$BOTH")" "cat /tmp/fdrop.txt; echo $FS"
+ctrlclick report.pdf
+vm files-unpick "$(ok 'Ctrl + click on a picked file still unpicks it' "echo $FS | grep -q 'picked=renamed.txt '")" "echo $FS; pkill -f '[q]uickshell -p /tmp/fdrop'"
 vm files-close "$(ok 'Files logged no QML errors' "! grep -rhsE 'files/shell.qml.*(Error|TypeError|ReferenceError)' /run/user/\$(id -u)/quickshell/ 2>/dev/null | grep -q .")" \
   "grep -rhsE 'files/shell.qml' /run/user/\$(id -u)/quickshell/ 2>/dev/null | tail -5; pkill -f '[q]uickshell -p /usr/share/taylor-os/files'; sleep 1"

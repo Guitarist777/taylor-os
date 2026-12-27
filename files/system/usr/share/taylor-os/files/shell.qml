@@ -843,9 +843,13 @@ ShellRoot {
                     rt.menuBox.openAt(p.x, p.y, true);
                     return;
                 }
-                if (!tile.picked || (m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) rt.clickPick(tile.it, m.modifiers);
+                // one of several picked things: nothing changes until the button comes up without a drag. Pressing with Ctrl still held used to
+                // unpick it right there, so dragging a Ctrl-picked group carried only the one file under the mouse (2026-12-27, her report)
+                wasPicked = tile.picked;
+                if (!wasPicked) rt.clickPick(tile.it, m.modifiers);
             }
-            onClicked: (m) => { if (m.button === Qt.LeftButton && !(m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)) && rt.picked.length > 1) rt.clickPick(tile.it, 0); }
+            property bool wasPicked: false
+            onClicked: (m) => { if (m.button === Qt.LeftButton && wasPicked && (rt.picked.length > 1 || (m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)))) rt.clickPick(tile.it, m.modifiers); }
             onDoubleClicked: (m) => { if (m.button === Qt.LeftButton) rt.open(tile.it); }
         }
     }
