@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """A window for glitches.sh: one flat colour that keeps moving a little, and a log of every click it is given.
 
-    glitch_app.py CLASS R,G,B WIDTH HEIGHT [clear]
-clear: the window asks for a see-through surface (as Electron apps do), so Hyprland blurs what is behind it.
+    glitch_app.py CLASS R,G,B WIDTH HEIGHT [clear|still]
+still: it does not move. clear: the window asks for a see-through surface (as Electron apps do), so Hyprland blurs what is behind it.
 The log is /tmp/CLASS.log: "down X Y" and "up X Y" lines, in the window's own pixels.
 """
 import sys
@@ -13,7 +13,8 @@ gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GLib, Gtk
 
 cls, rgb, ww, hh = sys.argv[1], [int(v) / 255 for v in sys.argv[2].split(",")], int(sys.argv[3]), int(sys.argv[4])
-clear = len(sys.argv) > 5
+mode = sys.argv[5] if len(sys.argv) > 5 else ""
+clear = mode == "clear"
 log = open(f"/tmp/{cls}.log", "w", buffering=1)
 GLib.set_prgname(cls)
 w = Gtk.Window(title=cls)
@@ -45,5 +46,6 @@ area.connect("button-release-event", lambda a, e: log.write(f"up {int(e.x)} {int
 w.add(area)
 w.connect("destroy", Gtk.main_quit)
 w.show_all()
-GLib.timeout_add(33, tick)
+if mode != "still":
+    GLib.timeout_add(33, tick)
 Gtk.main()
