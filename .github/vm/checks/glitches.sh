@@ -1,8 +1,8 @@
 # Two window glitches (her report 2026-12-27): with a small window over one that fills the screen, the small one's title
 # bar flickered; and after Alt + Tab back to the big one, sometimes it took no clicks until the small one was closed.
-# The big one is called google-chrome, as a browser draws no
-# TAYLOR title bar (one drawn first would hide the fault); it fills the screen and never stops moving. gSmall sits over it. Clicks are real pointer clicks, and each app writes
-# down the clicks it was given, so a click that went elsewhere shows.
+# The big one is called google-chrome, as a browser draws no TAYLOR title bar (one drawn first
+# would hide the fault); it fills the screen and keeps moving. gSmall sits over it. Clicks are real pointer clicks, and
+# each app writes down the clicks it was given, so a click that went elsewhere shows.
 . .github/vm/checks/lib.sh
 expect glitches 9
 python3 -c 'import PIL' 2>/dev/null || pip install -q pillow 2>/dev/null || sudo apt-get install -y -q python3-pil >/dev/null
@@ -49,6 +49,10 @@ for i in $(seq 5); do
 done
 judge glitches-3 'the title bar is whole after the dock came and went over it'
 vm glitches-3b "pkill -f glitch.py; sleep 1; hyprctl eval 'hl.exec_cmd(\"python3 /tmp/glitch.py google-chrome 200,0,120 700 500\")'; sleep 5; hyprctl eval 'return taylor.squareActive()'; sleep 1"
+
+# over the clock card (glass too, on the desktop underneath): its blur marked the bar and the bar had a hole of its shape
+vm glitches-10 "$(small)" "$(put 60 110)" "sleep 1; $CL"
+bars glitches-10 'the title bar is whole where the clock card lies under it, while the big window moves'
 
 # ---- 2. after Alt + Tab back to the big window, it takes the clicks ----
 SWS='echo STRIP $($Q call switcher state)'
