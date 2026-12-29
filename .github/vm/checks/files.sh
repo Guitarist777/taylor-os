@@ -2,7 +2,7 @@
 # mouse and keys: open a folder, the path, back, Grid / List, search, copy and paste, rename, a new folder, the trash and
 # putting back, a picture opening in her Viewer, the right-click menu, and the dock's Files.
 . .github/vm/checks/lib.sh
-expect files 24
+expect files 25
 W=1280; HH=800
 FS='$(quickshell ipc --pid $(pgrep -n -f "quickshell -p /usr/share/taylor-os/files") call files state)'
 FWIN="hyprctl -j clients | python3 -c 'import json,sys; c=[c for c in json.load(sys.stdin) if c[\"title\"].endswith(\" — Files\")]; print(\"FWIN\", *([c[0][\"at\"][0], c[0][\"at\"][1], c[0][\"size\"][0], c[0][\"size\"][1]] if c else [\"none\"]))'"
@@ -84,7 +84,8 @@ PanelWindow {
     color: "#203040"
     DropArea { anchors.fill: parent; onDropped: (d) => { d.acceptProposedAction(); Quickshell.execDetached(["sh", "-c", "printf %s \"$1\" > /tmp/fdrop.txt", "sh", d.urls.length + " " + d.urls.join(" ")]); } }
 }' | base64 -w0)
-vm files-drop-target "mkdir -p /tmp/fdrop; echo $DROPQML | base64 -d > /tmp/fdrop/shell.qml; rm -f /tmp/fdrop.txt; (setsid quickshell -p /tmp/fdrop >/tmp/fdrop.log 2>&1 &); sleep 3; hyprctl layers | grep -c filesdrop"
+# (the test's own shell is not inside her desktop: without WAYLAND_DISPLAY the target never opened, 2026-12-29)
+vm files-drop-target "export WAYLAND_DISPLAY=\$(cd \"\$XDG_RUNTIME_DIR\" && ls wayland-? 2>/dev/null | head -1); mkdir -p /tmp/fdrop; echo $DROPQML | base64 -d > /tmp/fdrop/shell.qml; rm -f /tmp/fdrop.txt; (setsid quickshell -p /tmp/fdrop >/tmp/fdrop.log 2>&1 &); sleep 4" "$(ok 'the program the files are dropped on is open' "hyprctl layers | grep -q filesdrop")"
 ctrlclick() { local p; p=$(pos "$1"); [ -n "$p" ] && $V drag $p $p $W $HH ctrl; sleep 0.8; }
 dropit() { local p; p=$(pos "$1"); [ -n "$p" ] && $V drag $p $((W - 130)) $((HH - 110)) $W $HH $2; sleep 1.5; }
 BOTH='grep -q "^2 " /tmp/fdrop.txt && grep -q renamed.txt /tmp/fdrop.txt && grep -q report.pdf /tmp/fdrop.txt'

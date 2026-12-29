@@ -12,8 +12,15 @@ win() { tr -d '\r' < "out/$1.txt" | grep -oE "WIN $2 .*" | tail -1 | awk '{print
 put() { echo "hyprctl eval 'for _, w in ipairs(hl.get_windows()) do if w.class == \"gSmall\" then hl.dispatch(hl.dsp.window.move({ window = w, x = $1, y = $2 })) end end'"; }
 small() { echo "hyprctl eval 'hl.exec_cmd(\"python3 /tmp/glitch.py gSmall 0,90,200 520 330 $1\")'; sleep 5"; }
 
+# the big window: open it, wait until it is there and in front (a slow test PC took longer than the fixed 5 seconds and the
+# window then never filled the screen, 2026-12-29), fill the screen with it once, and say so loudly if it does not fill
+FULL='hyprctl -j clients | python3 -c "import json,sys; sys.exit(not any(c[\"class\"]==\"google-chrome\" and c[\"size\"][0]>=1200 for c in json.load(sys.stdin)))"'
+big() {
+  echo "hyprctl eval 'hl.exec_cmd(\"python3 /tmp/glitch.py google-chrome 200,0,120 700 500$1\")'; for i in \$(seq 40); do hyprctl -j activewindow | grep -q '\"class\": \"google-chrome\"' && break; sleep 0.5; done; echo WAITED \$i; sleep 1.5; hyprctl -j activewindow | grep -A1 '\"size\"'; $FULL && echo ALREADY-BIG; hyprctl eval 'return taylor.squareActive()'; sleep 2; if $FULL; then echo BIGFILLS; else echo 'FAIL the big window fills the screen'; hyprctl -j activewindow | grep -E 'class|size'; journalctl --user --no-pager -o cat -n 400 | grep -a taylor-windows | tail -8; fi"
+}
+
 vm glitches-0 "$WH" "echo $APP | base64 -d | gunzip > /tmp/glitch.py && echo app-ok" \
-  "hyprctl eval 'hl.exec_cmd(\"python3 /tmp/glitch.py google-chrome 200,0,120 700 500\")'; sleep 6; hyprctl eval 'return taylor.squareActive()'; sleep 2" "$CL"
+  "$(big "")" "$CL"
 read SW SH <<< "$(screen glitches-0)"; SW=${SW:-1280}; SH=${SH:-800}
 
 # ---- 1. the title bar stays whole ----
@@ -31,7 +38,7 @@ bars glitches-1 'a small window over a moving big one keeps its whole title bar'
 # a see-through window (blurred behind, as Electron apps are) lies over the bar, then is minimised, eight times. The big
 # window stands still here, so whatever the bar looks like when the other one goes is what stays on the screen.
 vm glitches-2 "pkill -f 'glitch.py google-chrome'; pkill -f 'glitch.py gSmall'; sleep 1" \
-  "hyprctl eval 'hl.exec_cmd(\"python3 /tmp/glitch.py google-chrome 200,0,120 700 500 still\")'; sleep 5; hyprctl eval 'return taylor.squareActive()'; sleep 1" \
+  "$(big " still")" \
   "hyprctl eval 'hl.exec_cmd(\"python3 /tmp/glitch.py gSmall 0,90,200 520 330 still\")'; sleep 4; $(put 380 260)" \
   "hyprctl eval 'hl.exec_cmd(\"python3 /tmp/glitch.py gGlass 90,90,90 260 200 clear\")'; sleep 4; hyprctl eval 'for _, w in ipairs(hl.get_windows()) do if w.class == \"gGlass\" then hl.dispatch(hl.dsp.window.move({ window = w, x = 520, y = 180 })) end end'; sleep 1; $CL"
 shot glitches-2-over
@@ -48,7 +55,7 @@ for i in $(seq 5); do
   $V shot "$PWD/out/glitches-3-f$i.png" >/dev/null
 done
 judge glitches-3 'the title bar is whole after the dock came and went over it'
-vm glitches-3b "pkill -f glitch.py; sleep 1; hyprctl eval 'hl.exec_cmd(\"python3 /tmp/glitch.py google-chrome 200,0,120 700 500\")'; sleep 5; hyprctl eval 'return taylor.squareActive()'; sleep 1"
+vm glitches-3b "pkill -f glitch.py; sleep 1; $(big "")"
 
 # over the clock card (glass too, on the desktop underneath): its blur marked the bar and the bar had a hole of its shape
 vm glitches-10 "$(small)" "$(put 60 110)" "sleep 1; $CL"
