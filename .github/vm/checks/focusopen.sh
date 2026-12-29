@@ -4,7 +4,7 @@
 # with no other click. First the old way (TAYLOR_FOCUS_OLDWAY=1: left to Hyprland) for the record, then as it ships,
 # where the typing must reach the terminal. Also: a window she is not in is drawn solid (her "translucent top bar").
 . .github/vm/checks/lib.sh
-expect focusopen 5
+expect focusopen 8
 QL='timeout 8 quickshell log --pid $(pgrep -u tester -x quickshell | head -1) 2>&1'
 START='export WAYLAND_DISPLAY=$(basename $(ls /run/user/1000/wayland-* | grep -v lock | head -1)); pkill -u tester -x quickshell; sleep 2; setsid -f env QSG_RENDER_LOOP=threaded '
 
@@ -27,6 +27,23 @@ one() {   # $1 name, $2 extra env
 one old "TAYLOR_FOCUS_OLDWAY=1"
 echo "OLD WAY: $(tr -d '\r' < out/focusopen-old-b.txt | grep -oE '[$] TYPED_(ARRIVED|LOST)' | head -1)" | tee out/focusopen-old-summary.txt
 one new ""
+# opened some other way than the dock (Windows + Enter, TAYLOR) while the desktop's quote holds the keyboard and no window
+# is open (2026-12-29): first a click on the quote, then the terminal by itself, then typing with no other click
+at() { tr -d '\r' < "out/$1.txt" | grep -E "^$2 [0-9]+ [0-9]+\$" | tail -1 | cut -d' ' -f2-; }
+vm focusopen-other-0 "rm -f /tmp/focus-typed-other; \$Q call quote places"
+read QX QY < <(at focusopen-other-0 quote); read AX AY < <(at focusopen-other-0 ask)
+$V click "$QX" "$QY" "$SW" "$SH"; sleep 1
+vm focusopen-other-1 "$(ok 'no window has the keyboard: the quote was clicked' "! hyprctl -j activewindow | grep -q '\"class\"'")" \
+  "hyprctl eval 'hl.exec_cmd(\"kitty\")'; sleep 5"
+$V type "touch /tmp/focus-typed-other"; sleep 0.3; $V type '\n'; sleep 2
+shot focusopen-other
+vm focusopen-other-2 "$(ok 'an app opened some other way takes her typing too' "test -f /tmp/focus-typed-other")" "hyprctl activewindow | grep -E 'class|title'" "$CLOSEALL"
+# ...but never while she is typing her focus on the desktop
+$V click "$AX" "$AY" "$SW" "$SH"; sleep 1
+vm focusopen-other-3 "\$Q call quote state" "hyprctl eval 'hl.exec_cmd(\"kitty\")'; sleep 5" \
+  "$(ok 'a window that opens while she types her focus leaves her typing alone' "\$Q call quote state | grep -q 'editing=true' && ! hyprctl -j activewindow | grep -q '\"class\": \"kitty\"'")" "hyprctl activewindow | grep -E 'class|title'"
+$V key esc; sleep 0.5
+vm focusopen-other-4 "$CLOSEALL"
 vm focusopen-verdict \
   "$(ok 'a click on Terminal opened the terminal' "$QL | grep -q 'launch terminal'")" \
   "$(ok 'the desktop gave the terminal she opened the keyboard' "$QL | grep -q 'the app she opened gets the keyboard'")" \

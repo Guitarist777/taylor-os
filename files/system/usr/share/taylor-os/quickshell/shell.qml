@@ -89,10 +89,18 @@ ShellRoot {
     Connections {
         target: Hyprland
         function onRawEvent(ev) {
-            if (ev.name !== "openwindow" || Date.now() > root.expectUntil) return;
-            root.expectUntil = 0;
+            if (ev.name !== "openwindow") return;
+            const hers = Date.now() <= root.expectUntil;
             const addr = String(ev.data).split(",")[0];
             if (!/^[0-9a-fA-F]+$/.test(addr)) return;
+            if (!hers) {
+                // opened some other way (Windows + Enter, TAYLOR, another app): it gets the keyboard only when no window has it
+                // and she is not typing her focus on the desktop (2026-12-29: it stayed with the quote line)
+                if (!quoteW.editing && Quickshell.env("TAYLOR_FOCUS_OLDWAY") !== "1")
+                    Quickshell.execDetached(["hyprctl", "eval", "if taylor and taylor.focusIfNone then taylor.focusIfNone(\"" + addr + "\") end"]);
+                return;
+            }
+            root.expectUntil = 0;
             console.info("taylor-desktop: the app she opened gets the keyboard");
             Quickshell.execDetached(["hyprctl", "eval", "if taylor and taylor.focusWindow then taylor.focusWindow(\"" + addr + "\") end"]);
         }

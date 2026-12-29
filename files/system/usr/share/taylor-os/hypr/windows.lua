@@ -930,6 +930,14 @@ function T.focusWindow(key)
     log("focus: " .. tostring(w.class))
     return tostring(w.address)
 end
+-- A window that opened some other way (a key like Windows + Enter, TAYLOR, another app) gets the keyboard only when no
+-- window has it: with every window closed the desktop's quote line can hold it, and then Hyprland gives a new window
+-- nothing (VM run 52580028994: 20 s in front, never active). She is never taken out of a window she is typing in.
+function T.focusIfNone(key)
+    if hl.get_active_window() then return "" end
+    log("no window had the keyboard: the one that opened gets it")
+    return T.focusWindow(key)
+end
 -- the title bar's other two buttons (hyprbars): close asks the app politely (it can still say "save changes?"), the
 -- square fills the whole screen and a second click puts it back (as the app's own square does, T.maximizeAsked)
 -- the picture viewer's full-screen button (and F / double-click there): "hyprctl dispatch fullscreen" errors under
