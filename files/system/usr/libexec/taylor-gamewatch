@@ -28,6 +28,7 @@ import re
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 RUN = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
@@ -144,6 +145,29 @@ def taylor_flag():
     return os.path.join(d, "game_mode.flag") if os.path.isfile(os.path.join(d, "server.py")) else ""
 
 
+def free_card():
+    """Let go of every local model that sits on the graphics card. One in ordinary memory stays: it costs a game nothing."""
+    import urllib.request
+    base = "http://127.0.0.1:11434/api/"
+    try:
+        models = json.load(urllib.request.urlopen(base + "ps", timeout=5)).get("models", [])
+    except Exception as e:
+        log(f"local models not asked ({type(e).__name__})")
+        return
+    gone = 0
+    for m in models:
+        if not m.get("size_vram"):
+            continue
+        body = json.dumps({"model": m.get("name"), "keep_alive": 0}).encode()
+        try:
+            urllib.request.urlopen(urllib.request.Request(base + "generate", data=body,
+                                                          headers={"Content-Type": "application/json"}), timeout=15)
+            gone += 1
+        except Exception as e:                       # one that will not go never keeps the others on the card
+            log(f"{m.get('name')} not let go ({type(e).__name__})")
+    log(f"graphics card: let go of {gone} local model(s)")
+
+
 def tuned_active():
     r = run(["tuned-adm", "active"])
     m = re.search(r"Current active profile:\s*(\S+)", r.stdout or "")
@@ -159,6 +183,9 @@ def start(game):
             st["flag"] = f
         except OSError:
             pass
+    # the flag only stops a NEW load: a model already on the card stayed there through a game (2026-12-27, 6 GB of 10).
+    # After the flag, so TAYLOR cannot bring it straight back; on its own thread, so the watcher never waits for it.
+    threading.Thread(target=free_card, daemon=True).start()
     for t in TIMERS:
         if run(["systemctl", "--user", "is-active", "--quiet", t]).returncode == 0:
             run(["systemctl", "--user", "stop", t])
@@ -239,17 +266,8 @@ def by_hand(what):
     if what == "on":
         with open(f, "w") as fh:
             fh.write("game mode on\n")        # marker first: the warmer must never see "let go and no marker"
-        try:
-            import urllib.request
-            req = urllib.request.Request("http://127.0.0.1:11434/api/ps")
-            loaded = [m.get("name") for m in json.load(urllib.request.urlopen(req, timeout=5)).get("models", [])]
-            for name in loaded:
-                body = json.dumps({"model": name, "keep_alive": 0}).encode()
-                urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:11434/api/generate", data=body,
-                                                              headers={"Content-Type": "application/json"}), timeout=15)
-            log(f"game mode on by hand; let go of {len(loaded)} model(s)")
-        except Exception as e:
-            log(f"game mode on by hand; models not let go ({type(e).__name__})")
+        log("game mode on by hand")
+        free_card()
     elif what == "off":
         try:
             os.remove(f)

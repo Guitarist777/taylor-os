@@ -139,6 +139,7 @@ vm taskbar-game-on \
   "$(ok 'the gaming-mode watcher runs in her desktop' "systemctl --user is-active --quiet taylor-gamewatch.service")" \
   "tuned-adm active; hyprctl eval 'hl.exec_cmd(\"kitty --class steam_app_123 --start-as fullscreen sleep 60\")'; sleep 14; hyprctl clients | grep -E 'class:|fullscreen:' | tail -6" \
   "$(ok 'a full-screen game turns gaming mode on (the desktop holds still, the PC runs at full power)' "$GW | grep -q 'on for steam_app_123' && \$Q call gaming state | grep -qx on && tuned-adm active | grep -q throughput-performance-bazzite")" \
+  "$(ok 'a game starting also asks for the graphics card back from the local models' "$GW | grep -qE 'graphics card: let go of|local models not asked'")" \
   "$GW | tail -3"
 shot taskbar-12-game
 vm taskbar-game-off \
