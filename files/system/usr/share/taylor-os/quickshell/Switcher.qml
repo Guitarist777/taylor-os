@@ -60,13 +60,19 @@ PanelWindow {
             sel = items.length > 1 ? (d > 0 ? 1 : items.length - 1) : 0;   // the first press goes to the one before
             open = true;
             console.info("taylor-switcher: open, " + items.length + " windows");
+            if (Date.now() - early < 300) { early = 0; commit(); }      // the key was already let go: switch at once
             return;
         }
         if (items.length) sel = (sel + d + items.length) % items.length;
     }
+    // A very quick tap: "commit" and "next" come from two small programs, and "commit" can get here first (2026-12-27). It is
+    // remembered for a moment, unless a switch was just made (then it is only the second word of the same letting go).
+    property real early: 0
+    property real switched: 0
     function commit() {
         idle.stop();
-        if (!open) return;
+        if (!open) { if (Date.now() - switched > 300) early = Date.now(); return; }
+        switched = Date.now();
         const t = items[sel];
         open = false;
         const wasPeeking = peeking;
