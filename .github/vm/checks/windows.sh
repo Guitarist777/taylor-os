@@ -57,8 +57,12 @@ vm windows-max-top \
 $V key meta_l-q; sleep 2
 
 # four windows, one into each quarter with the keys (Windows key + Enter opens a terminal)
+qn=0
 for q in "left up" "right up" "left down" "right down"; do
-  $V key meta_l-ret; sleep 3
+  qn=$((qn + 1)); $V key meta_l-ret
+  # wait until this terminal is there and in front (a cold start took over 3 s and lost the first key, 2026-12-29)
+  vm windows-quarter-$qn "for i in \$(seq 40); do [ \$(hyprctl clients | grep -c 'class: kitty') -ge $qn ] && hyprctl -j activewindow | grep -q '\"class\": \"kitty\"' && break; sleep 0.5; done; echo WAITED \$i" | grep -a '^WAITED'
+  sleep 1
   for k in $q; do $V key "meta_l-$k"; sleep 0.8; done
   sleep 1
 done
