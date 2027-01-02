@@ -739,6 +739,7 @@ local function tick()
                 end
             end
         end
+        if T.n % 5 == 0 and T.keepPlace then pcall(T.keepPlace) end
         if T.n % 50 == 0 then        -- every two seconds: her settings file, if it changed
             local txt = readText()
             if txt and txt ~= T.settingsText then
@@ -754,6 +755,43 @@ local function tick()
         if T.errs < 5 then log("tick failed: " .. tostring(err)) end
     end
 end
+-- Waking the monitor must leave her where she was (her screenshot, 2027-01-02). When her monitor leaves and comes back, Hyprland
+-- gives it a new empty workspace (2 or 3), so her windows looked gone. The workspace she has been on for two seconds is remembered,
+-- and when the monitor is back from being away she is put on it again. One real monitor only.
+local function realMonitor()
+    local real
+    for _, m in ipairs(hl.get_monitors() or {}) do
+        if m.name and m.name ~= "FALLBACK" then
+            if real then return nil, true end
+            real = m
+        end
+    end
+    return real
+end
+function T.keepPlace()                       -- every 200 ms
+    local m, several = realMonitor()
+    if several then T.wsAway = nil; return end
+    if not m then T.wsAway = true; T.wsSame = 0; return end
+    if T.wsMon and m.id ~= T.wsMon then T.wsAway = true end      -- back as a new monitor between two looks
+    T.wsMon = m.id
+    local id = m.active_workspace and m.active_workspace.id
+    if not id or id < 1 then return end
+    if T.wsAway then
+        T.wsBack = (T.wsBack or 0) + 1
+        if T.wsBack < 3 then return end      -- it can come and go a few times while waking
+        T.wsAway = nil; T.wsBack = 0; T.wsSame = 0
+        if T.wsHome and T.wsHome ~= id then
+            log("monitor back on workspace " .. id .. ": returned to " .. T.wsHome)
+            dsp(hl.dsp.focus({ workspace = T.wsHome }))
+        end
+        return
+    end
+    T.wsBack = 0
+    if id == T.wsSeen then T.wsSame = (T.wsSame or 0) + 1 else T.wsSeen = id; T.wsSame = 0 end
+    if T.wsSame >= 10 then T.wsHome = id end
+end
+hl.on("monitor.removed", function(m) if not (m and m.name == "FALLBACK") then T.wsAway = true; T.wsBack = 0; T.wsSame = 0 end end)
+
 if T.timer then pcall(function() T.timer:set_enabled(false) end) end
 T.timer = hl.timer(tick, { timeout = 40, type = "repeat" })
 

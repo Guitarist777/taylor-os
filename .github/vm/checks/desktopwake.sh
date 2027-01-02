@@ -4,7 +4,7 @@
 # again) for the record, then her desktop as it ships, which must have all its pieces back, with JavaScript as quick
 # as before the sleep.
 . .github/vm/checks/lib.sh
-expect desktopwake 9
+expect desktopwake 11
 QPID='$(pgrep -u tester -x quickshell | head -1)'
 QLOG="timeout 8 quickshell log --pid $QPID 2>&1"
 PROBE="quickshell ipc --pid $QPID call screens probe"
@@ -44,3 +44,11 @@ vm desktopwake-verdict \
   "$(ok 'after the wake JavaScript is as quick as before (under 30 ms for 2,000 objects)' "[ -n '$A_JS' ] && [ '${A_JS:-999}' -lt 30 ]")" \
   "$(ok 'the desktop logged no script errors after the wake' "! $QLOG | grep -A200 'her monitor is back' | grep -qE 'ReferenceError|SyntaxError|is not defined|Cannot assign'")" \
   "$QLOG | grep -E 'taylor-desktop: (screens|her monitor|probe)' | tail -12"
+
+# ---- she stays on the workspace she was on (her screenshot 2027-01-02: woke on an empty workspace 2, her windows on 1) ----
+NOWWS="hyprctl monitors | grep -oE 'active workspace: [0-9]+' | grep -oE '[0-9]+$' | head -1"
+for n in 1 2; do
+  vm desktopwake-ws$n-a "hyprctl eval 'hl.dispatch(hl.dsp.focus({ workspace = $n }))'; sleep 1; hyprctl eval 'hl.exec_cmd(\"kitty sleep 300\")'; sleep 5; echo WS_BEFORE \$($NOWWS)"
+  vm desktopwake-ws$n-off "$OFF" "sleep 4"
+  vm desktopwake-ws$n-on "$ON" "sleep 6" "$(ok "after the wake she is still on workspace $n" "[ \"\$($NOWWS)\" = $n ]")"
+done

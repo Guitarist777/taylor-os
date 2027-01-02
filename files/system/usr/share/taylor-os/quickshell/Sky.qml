@@ -177,6 +177,17 @@ PanelWindow {
     property real wsPos: wsNow - 1
     Behavior on wsPos { NumberAnimation { duration: win.theme ? win.theme.ms(500) : 500; easing.type: Easing.OutQuint } }
     readonly property real k680: width / 680
+    // The hills as points, levelled off over the last stretch at each side: every strip is a hill next to its own mirror image,
+    // and where a slope met its mirror there was a sharp corner on any workspace but the first (her screenshot, 2027-01-02).
+    readonly property var hillPts: hills.map((path) => {
+        const pts = (path.match(/[ML][-0-9.]+,[-0-9.]+/g) || []).map((s) => s.slice(1).split(",").map(Number)).filter((p) => p[1] < 900);
+        const at = (x) => {
+            for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const a = pts[i - 1], b = pts[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); }
+            return pts[pts.length - 1][1];
+        };
+        const D = 160, ease = (d) => d >= D ? d : 2 * d * d / D - d * d * d / (D * D);
+        return pts.map((p) => [p[0], at(p[0] < 720 ? ease(p[0]) : 1440 - ease(1440 - p[0]))]);
+    })
     function wrap(v, p) { return p > 0 ? ((v % p) + p) % p : 0; }
 
     // the stars, in two depths; each layer is two screens wide (the stars twice) so it can wrap with no seam
@@ -228,7 +239,9 @@ PanelWindow {
                 ctx.save();
                 if (rep === 1) { ctx.translate(2880, 0); ctx.scale(-1, 1); }      // the mirror: 1440 .. 2880
                 else if (rep === 2) ctx.translate(2880, 0);
-                ctx.beginPath(); ctx.path = win.hills[hl.idx]; ctx.fill();
+                ctx.beginPath(); ctx.moveTo(0, 900);
+                for (const p of win.hillPts[hl.idx]) ctx.lineTo(p[0], p[1]);
+                ctx.lineTo(1440, 900); ctx.closePath(); ctx.fill();
                 ctx.restore();
             }
         }
@@ -269,7 +282,7 @@ PanelWindow {
     // the sun and the moon
     Canvas {
         id: bodies
-        width: win.width; height: win.height
+        width: win.width + Math.ceil(260 * win.sr); height: win.height      // room for the glow past the right edge: it slides into view on the other workspaces
         x: -win.wsPos * 46 * win.k680
         renderStrategy: Canvas.Cooperative
         onWidthChanged: requestPaint()
@@ -303,18 +316,21 @@ PanelWindow {
     }
 
     // Clouds, between the sun and the hills, drifting slowly side to side (the mockup's 90 s drift); they shift
-    // with the sun when the workspace changes.
+    // with the sun when the workspace changes. The picture itself stays put and always covers the screen; the cloud moves
+    // inside it (sliding the picture left a bare strip down the right side on workspace 2, her screenshot 2027-01-02).
     Item {
         anchors.fill: parent
-        transform: Translate { x: -win.wsPos * 46 * win.k680 }
         // Soft cloud from shaders/clouds.frag (2026-12-24), drawn a quarter of the size and stretched: it has no hard edges
         ShaderEffect {
             id: clouds
             function requestPaint() { const sc = win.scene(clock.date); lit = win.shift(sc.cloud, win.wx === "rain" ? 1.06 - 0.20 * Math.max(0, sc.elev) : 1.10); shade = win.shift(win.wx === "rain" ? sc.sky.top : sc.sky.mid, win.wx === "rain" ? 0.90 - 0.14 * Math.max(0, sc.elev) : 0.98); }
             width: parent.width; height: parent.height
             visible: win.wx !== "clear"
-            property real ox1: 0
-            property real ox2: 0
+            property real drift1: 0
+            property real drift2: 0
+            readonly property real pan: win.wsPos * 46 * win.k680 / Math.max(1, height)      // the slide, in the shader's units (1 = the screen's height)
+            property real ox1: (drift1 + pan * 1.6) % 32                                    // 1.6 and 3.4: the two scales in clouds.frag, so both move as one
+            property real ox2: (drift2 + pan * 3.4) % 32
             property real cover: win.wx === "rain" ? 1 : win.wx === "snow" ? 0.75 : 0.35
             property real aspect: width / Math.max(1, height)
             property color lit: "#30363A"
@@ -326,7 +342,7 @@ PanelWindow {
             // the drift, from the clock, 20 times a second: it moves a few pixels a second
             Timer {
                 interval: 50; repeat: true; running: clouds.visible && !win.hold; triggeredOnStart: true
-                onTriggered: { const T = Date.now() / 1000; clouds.ox1 = (T * 0.0042) % 32; clouds.ox2 = (T * 0.0105) % 32; }
+                onTriggered: { const T = Date.now() / 1000; clouds.drift1 = (T * 0.0042) % 32; clouds.drift2 = (T * 0.0105) % 32; }
             }
         }
     }

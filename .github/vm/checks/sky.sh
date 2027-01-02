@@ -1,7 +1,7 @@
 # The sky behind her desktop (her ask 2026-12-24): the new rain, snow and clouds load without a complaint, rain moves, and
 # it holds still while a game is open even in a window; it moves again when the game is closed.
 . .github/vm/checks/lib.sh
-expect sky 7
+expect sky 9
 SK='journalctl --user -u taylor-gamewatch --no-pager -o cat'
 again() { echo "pkill -x quickshell; sleep 1; hyprctl eval 'hl.exec_cmd(\"env TAYLOR_SKY_WX=$1 TAYLOR_SKY_HOUR=$2 quickshell\")'; sleep 9; Q=\"quickshell ipc --pid \$(pgrep -u tester -x quickshell | head -1)\""; }
 # four pictures of an empty strip at the bottom (nothing of hers sits there), 0.7 s apart: how many are different. A picture that can't be taken stops it.
@@ -24,3 +24,10 @@ vm sky-snow "$(again snow 12)" "$(ok 'snow by day is up' "\$Q call gaming skysta
 shot sky-3-snow
 vm sky-cloud "$(again cloudy 15)"
 shot sky-4-cloudy
+# workspace 2 (her screenshot 2027-01-02): the clouds must reach the right edge. The old picture ended 46/680 of the width short of it in
+# a straight line from top to bottom: look for a column where nearly every row jumps at once.
+SEAM='import subprocess; d=subprocess.run(["grim","-t","ppm","-"],capture_output=True,check=True).stdout; w,h=map(int,d.split(b"\\n",2)[1].split()); px=d[-w*h*3:]; g=lambda x,y: sum(px[(y*w+x)*3:(y*w+x)*3+3]); rows=range(int(h*.12),int(h*.45),4); worst=max((sum(abs(g(x,y)-g(x-2,y))>6 for y in rows)/len(rows),x) for x in range(int(w*.85),w-2)); right=len({g(w-20,y) for y in rows}); print("SEAM %.2f at %d of %d, shades at the right edge %d" % (worst[0],worst[1],w,right)); raise SystemExit(worst[0]>0.5)'
+vm sky-ws2 "$SEE" "pkill -x quickshell; sleep 1; hyprctl eval 'hl.exec_cmd(\"env TAYLOR_SKY_WS=2 TAYLOR_SKY_WX=cloudy TAYLOR_SKY_HOUR=11.5 quickshell\")'; sleep 9" \
+  "$(ok 'on workspace 2 the clouds reach the right edge' "python3 -c '$SEAM'")" \
+  "$(ok 'workspace 2 draws without a complaint' "! tail -n 400 \"\$XDG_RUNTIME_DIR\"/quickshell/by-pid/\$(pgrep -x quickshell | head -1)/log.log 2>/dev/null | grep -E 'Sky.qml.*([Ee]rror|undefined)'")"
+shot sky-5-workspace2
